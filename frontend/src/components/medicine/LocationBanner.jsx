@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Navigation, Compass, AlertCircle, Sparkles } from 'lucide-react';
+import { MapPin, Compass } from 'lucide-react';
 
 export default function LocationBanner({ location }) {
-  const { status, address, error, requestLocation, setManualAddress } = location;
+  const { status, address, requestLocation, setManualAddress } = location;
   const [manualInput, setManualInput] = useState('');
   const [showInput, setShowInput] = useState(false);
 

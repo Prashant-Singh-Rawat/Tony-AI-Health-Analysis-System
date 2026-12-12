@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function SkeletonCard({ count = 1 }) {
   return (
     <>

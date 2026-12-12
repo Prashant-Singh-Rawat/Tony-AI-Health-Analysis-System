@@ -40,7 +40,11 @@ export function useMedicineRecommendation(apiBase = API_BASE_URL) {
   }, [user, apiBase]);
 
   useEffect(() => {
-    fetchRecommendations();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) fetchRecommendations();
+    });
+    return () => { active = false; };
   }, [fetchRecommendations]);
 
   return { recommendations, loading, hasData, message, error, refresh: fetchRecommendations };

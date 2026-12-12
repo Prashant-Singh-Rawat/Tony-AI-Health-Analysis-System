@@ -1,5 +1,4 @@
-import React from 'react';
-import { ShoppingCart, Heart, Activity, AlertCircle, HelpCircle } from 'lucide-react';
+import { ShoppingCart, AlertCircle, HelpCircle } from 'lucide-react';
 
 export default function MedicineCard({ medicine, onOrder, onExplain }) {
   const {

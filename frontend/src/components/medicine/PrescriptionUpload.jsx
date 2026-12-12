@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Upload, Camera, FileText, CheckCircle, RefreshCw, Eye } from 'lucide-react';
 
 export default function PrescriptionUpload({ onExtract }) {

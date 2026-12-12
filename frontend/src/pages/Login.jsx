@@ -1,10 +1,10 @@
+import { useMemo, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import { motion } from 'framer-motion';
 import { Activity, AlertCircle, ArrowRight, Brain, Eye, EyeOff, Heart, Lock, Mail, Shield, User } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useFormValidation } from "../hooks/useFormValidation";
+import { useFormValidation } from '../hooks/useFormValidation';
 import apiService from '../services/api';
 import { validateAuth } from '../utils/validations/authValidation';
 
@@ -14,8 +14,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState(0);
-  
+
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,14 +25,15 @@ export default function Login() {
     validateAuth
   );
 
-  useEffect(() => {
-    let score = 0;
+  const passwordStrength = useMemo(() => {
     const pass = formData.password;
+    if (pass.length === 0) return 0;
+    let score = 0;
     if (pass.length > 7) score++;
     if (/[A-Z]/.test(pass)) score++;
     if (/[0-9]/.test(pass)) score++;
     if (/[^A-Za-z0-9]/.test(pass)) score++;
-    setPasswordStrength(pass.length === 0 ? 0 : score);
+    return score;
   }, [formData.password]);
 
   const getStrengthColor = () => {

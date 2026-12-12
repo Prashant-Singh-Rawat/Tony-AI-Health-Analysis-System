@@ -25,27 +25,46 @@ MIN_MEANINGFUL_CHARS = 150   # If < 150 non-whitespace chars → treat as scanne
 
 # ─── Stage 1: Multi-Engine Text Extraction ────────────────────────────────────
 
+def _format_table_rows(tables: list) -> list[str]:
+    """Format extracted pdfplumber tables with consistent pipe-delimited columns."""
+    formatted = []
+    for table in tables or []:
+        if not table:
+            continue
+        formatted.append("[TABLE]")
+        for row in table:
+            if not row:
+                continue
+            cells = [re.sub(r'\s+', ' ', str(cell or "")).strip() for cell in row]
+            if any(cells):
+                formatted.append(" | ".join(cells))
+        formatted.append("[/TABLE]")
+    return formatted
+
+
 def extract_with_pdfplumber(pdf_bytes: bytes) -> str:
-    """Best for digital PDFs with tables (lab reports). Preserves layout."""
+    """Best for digital PDFs with tables (lab reports). Preserves row/column alignment."""
     try:
         import pdfplumber
         text_parts = []
         with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
             for page_num, page in enumerate(pdf.pages):
-                # Plain text extraction
-                page_text = page.extract_text(x_tolerance=3, y_tolerance=3) or ""
+                text_parts.append(f"--- Page {page_num + 1} ---")
+                # Extract layout-aware prose
+                page_text = page.extract_text(layout=True, x_tolerance=2, y_tolerance=2) or ""
+                if not page_text.strip():
+                    page_text = page.extract_text(x_tolerance=3, y_tolerance=3) or ""
                 if page_text.strip():
                     text_parts.append(page_text)
 
-                # Table text extraction (lab values are often in tables)
-                tables = page.extract_tables() or []
-                for table in tables:
-                    for row in table:
-                        if row:
-                            row_cells = [str(cell or "").strip() for cell in row if cell]
-                            row_text = " | ".join(row_cells)
-                            if row_text.strip() and len(row_text) > 3:
-                                text_parts.append(row_text)
+                # Extract structured pipe-aligned tables for unambiguous column pairing
+                tables = page.extract_tables({
+                    "vertical_strategy": "lines",
+                    "horizontal_strategy": "lines",
+                }) or page.extract_tables() or []
+                table_lines = _format_table_rows(tables)
+                if table_lines:
+                    text_parts.extend(table_lines)
 
         combined = "\n".join(text_parts).strip()
         logger.info(f"[pdfplumber] Extracted {len(combined)} chars")
@@ -56,16 +75,39 @@ def extract_with_pdfplumber(pdf_bytes: bytes) -> str:
 
 
 def extract_with_pymupdf(pdf_bytes: bytes) -> str:
-    """Fast, excellent for most digital PDFs."""
+    """Fast extraction with coordinate-sorted row grouping to preserve table columns."""
     try:
         import fitz  # PyMuPDF
         doc = fitz.open(stream=pdf_bytes, filetype="pdf")
         text_parts = []
         for page_num, page in enumerate(doc):
-            # Use blocks mode for better layout preservation
-            text = page.get_text("text")
-            if text.strip():
-                text_parts.append(text)
+            text_parts.append(f"--- Page {page_num + 1} ---")
+            words = page.get_text("words") or []
+            if words:
+                # Group words into visual rows (within 3pt vertical tolerance) and sort left-to-right
+                rows: dict[int, list] = {}
+                for w in words:
+                    x0, y0, _, _, word_text = w[0], w[1], w[2], w[3], w[4]
+                    row_key = round(y0 / 3.0)
+                    rows.setdefault(row_key, []).append((x0, word_text))
+                for rk in sorted(rows.keys()):
+                    line_words = sorted(rows[rk], key=lambda item: item[0])
+                    # Insert double spaces where horizontal gap suggests column separation
+                    chunks = []
+                    prev_x = None
+                    for x0, wt in line_words:
+                        if prev_x is not None and (x0 - prev_x) > 18:
+                            chunks.append("  |  " + wt)
+                        else:
+                            chunks.append(wt)
+                        prev_x = x0 + len(wt) * 4.5
+                    line_str = " ".join(chunks).replace("   |   ", " | ").strip()
+                    if line_str:
+                        text_parts.append(line_str)
+            else:
+                text = page.get_text("text")
+                if text.strip():
+                    text_parts.append(text)
         doc.close()
         combined = "\n".join(text_parts).strip()
         logger.info(f"[PyMuPDF] Extracted {len(combined)} chars")

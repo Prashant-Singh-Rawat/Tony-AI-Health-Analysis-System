@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquareQuote, ShieldCheck, User, Star, Quote } from 'lucide-react';
+import { MessageSquareQuote, ShieldCheck, User, Quote } from 'lucide-react';
 import { API_BASE_URL } from '../../services/api';
 
 export default function PatientStoriesSection({ apiBase = API_BASE_URL }) {

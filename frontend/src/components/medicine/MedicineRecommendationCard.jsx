@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Sparkles, CheckCircle2, ShieldAlert, AlertTriangle, Info,
-  ShoppingCart, Star, MapPin, ChevronDown, ChevronUp, AlertCircle, Clock
+  ShoppingCart, MapPin, ChevronDown, ChevronUp, AlertCircle, Clock, ArrowUpRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -13,7 +13,7 @@ export default function MedicineRecommendationCard({ drug, onOrder }) {
   const saved = mrpINR ? mrpINR - priceINR : 0;
 
   return (
-    <div className="premium-glass-card p-6 border-2 border-red-100/50 hover:border-brand/40 shadow-sm hover:shadow-raised transition duration-300 flex flex-col justify-between items-stretch">
+    <div className="themed-card terraelix-card rounded-2xl p-6 flex flex-col justify-between items-stretch">
       {/* Upper header */}
       <div>
         <div className="flex items-start justify-between gap-3 mb-4">
@@ -179,10 +179,11 @@ export default function MedicineRecommendationCard({ drug, onOrder }) {
         </div>
 
         <button
+          type="button"
           onClick={() => onOrder(drug)}
-          className="bg-brand hover:bg-brand-dark text-white font-extrabold text-xs px-6 py-3 rounded-xl transition shadow-md shadow-red-200 dark:shadow-none flex items-center gap-1.5"
+          className="terraelix-pill-cta font-bold text-xs px-5 py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer"
         >
-          <ShoppingCart className="w-4.5 h-4.5" /> Order Now
+          <ShoppingCart className="w-4 h-4" /> Explore &amp; Order <ArrowUpRight className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>

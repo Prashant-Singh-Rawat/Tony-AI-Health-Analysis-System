@@ -1,16 +1,18 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  User, Calendar, Stethoscope, AlertTriangle, Activity, CheckCircle2,
-  ExternalLink, RefreshCw, ChevronRight, Info, TrendingUp, TrendingDown,
-  FlaskConical, Heart, ShieldCheck, ClipboardList, Utensils, Dumbbell,
-  MessageSquare, ArrowRight, Download, HelpCircle, Layers, FileText,
+  User, Calendar, AlertTriangle, CheckCircle2,
+  ExternalLink, ChevronRight, Info, Search, LogIn,
+  FlaskConical, Heart, ShieldCheck, Utensils, Dumbbell,
+  MessageSquare, ArrowRight, HelpCircle, Layers, FileText,
   AlertCircle, XCircle, Upload
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import apiService from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import ReportUpload from '../components/analysis/ReportUpload';
 import AnalysisLoader from '../components/analysis/AnalysisLoader';
+import AtriumEditorialBand from '../components/editorial/AtriumEditorialBand';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const getUser = () => {
@@ -26,11 +28,12 @@ const getRiskMeta = (score) => {
 };
 
 const getParamStyle = (status) => {
-  const s = (status || 'normal').toLowerCase();
-  if (s === 'high')    return { bg: 'bg-red-50 dark:bg-red-950/20',    badge: 'bg-red-500 text-white',     border: 'border-l-4 border-l-red-400',    icon: '↑', iconColor: 'text-red-500' };
-  if (s === 'low')     return { bg: 'bg-blue-50 dark:bg-blue-950/20',  badge: 'bg-blue-500 text-white',    border: 'border-l-4 border-l-blue-400',   icon: '↓', iconColor: 'text-blue-500' };
-  if (s === 'abnormal')return { bg: 'bg-orange-50 dark:bg-orange-950/20', badge: 'bg-orange-500 text-white',border: 'border-l-4 border-l-orange-400',icon: '!', iconColor: 'text-orange-500' };
-  return                      { bg: 'bg-green-50 dark:bg-green-950/20',badge: 'bg-emerald-500 text-white', border: 'border-l-4 border-l-emerald-400', icon: '✓', iconColor: 'text-emerald-500' };
+  const s = (status || 'unknown').toLowerCase();
+  if (s === 'high' || s === 'out_of_range') return { bg: 'bg-red-50 dark:bg-red-950/20', badge: 'bg-red-500 text-white', border: 'border-l-4 border-l-red-400', icon: '↑', iconColor: 'text-red-500' };
+  if (s === 'low')                          return { bg: 'bg-blue-50 dark:bg-blue-950/20', badge: 'bg-blue-500 text-white', border: 'border-l-4 border-l-blue-400', icon: '↓', iconColor: 'text-blue-500' };
+  if (s === 'abnormal' || s === 'borderline') return { bg: 'bg-orange-50 dark:bg-orange-950/20', badge: 'bg-orange-500 text-white', border: 'border-l-4 border-l-orange-400', icon: '!', iconColor: 'text-orange-500' };
+  if (s === 'unknown')                      return { bg: 'bg-slate-50 dark:bg-slate-900/50', badge: 'bg-slate-500 text-white', border: 'border-l-4 border-l-slate-400', icon: '?', iconColor: 'text-slate-500' };
+  return                                           { bg: 'bg-green-50 dark:bg-green-950/20', badge: 'bg-emerald-500 text-white', border: 'border-l-4 border-l-emerald-400', icon: '✓', iconColor: 'text-emerald-500' };
 };
 
 // Animated score gauge arc
@@ -78,37 +81,71 @@ function ScoreGauge({ score = 0, size = 140 }) {
 
 // Parameter Row
 function ParamRow({ param, index }) {
-  const style = getParamStyle(param.status);
+  const effectiveStatus = param.computed_status && param.computed_status !== 'unknown'
+    ? param.computed_status
+    : (param.status || 'unknown');
+  const style = getParamStyle(effectiveStatus);
+  const printedRef = param.reference_range || param.reference_interval || '—';
+  const confPct = typeof param.confidence === 'number' ? Math.round(param.confidence * 100) : null;
+  const showCanonical = param.canonical_name && param.canonical_name.toLowerCase() !== (param.name || '').toLowerCase();
+
   return (
     <motion.tr
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.03 }}
+      transition={{ delay: Math.min(index * 0.02, 0.3) }}
       className={`${style.bg} ${style.border} hover:brightness-95 transition-all`}
     >
-      <td className="px-4 py-3 font-bold text-slate-800 dark:text-slate-200 text-sm">{param.name}</td>
-      <td className="px-4 py-3 text-sm">
-        <span className="font-black text-slate-900 dark:text-white">{param.value}</span>
-        {param.unit && <span className="text-slate-400 ml-1 text-xs">{param.unit}</span>}
+      <td className="px-4 py-3 text-sm align-top">
+        <div className="font-bold text-slate-800 dark:text-slate-200">{param.name}</div>
+        {showCanonical && (
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">Canonical: {param.canonical_name}</div>
+        )}
+        {param.evidence_snippet && (
+          <div className="text-[10px] text-slate-400 mt-1 font-mono line-clamp-2" title={param.evidence_snippet}>
+            “{param.evidence_snippet}”
+          </div>
+        )}
       </td>
-      <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 font-medium">{param.reference_interval || '—'}</td>
-      <td className="px-4 py-3 text-center">
+      <td className="px-4 py-3 text-sm align-top whitespace-nowrap">
+        <span className="font-black text-slate-900 dark:text-white">{param.value ?? '—'}</span>
+        {param.unit && <span className="text-slate-500 dark:text-slate-400 ml-1 text-xs">{param.unit}</span>}
+        {param.reported_flag && (
+          <div className="text-[10px] font-bold uppercase text-slate-500 mt-0.5">
+            Printed flag: {param.reported_flag}
+          </div>
+        )}
+      </td>
+      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400 font-medium align-top">
+        <div>{printedRef}</div>
+        {confPct !== null && (
+          <div className="text-[10px] text-slate-400 mt-1">
+            Conf: <span className="font-bold">{confPct}%</span>
+          </div>
+        )}
+      </td>
+      <td className="px-4 py-3 text-center align-top">
         <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full uppercase ${style.badge}`}>
           <span>{style.icon}</span>
-          {param.status || 'normal'}
+          {effectiveStatus}
         </span>
+        {param.flag_discrepancy && (
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-1 max-w-[170px] mx-auto leading-tight">
+            {param.flag_discrepancy}
+          </p>
+        )}
       </td>
     </motion.tr>
   );
 }
 
-// Section card wrapper
+// Section card wrapper (Mosaic Glass Surface)
 function Section({ title, icon: Icon, iconColor = 'text-indigo-500', children, className = '' }) {
   return (
-    <div className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden ${className}`}>
-      <div className="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
-        <Icon className={`w-5 h-5 ${iconColor}`} />
-        <h3 className="font-bold text-slate-800 dark:text-slate-200 text-sm">{title}</h3>
+    <div className={`themed-card mosaic-glass-card rounded-2xl overflow-hidden ${className}`}>
+      <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-border-subtle">
+        <Icon className={`w-4.5 h-4.5 ${iconColor}`} />
+        <h3 className="font-display-serif font-semibold text-text-main text-base">{title}</h3>
       </div>
       <div className="p-5">{children}</div>
     </div>
@@ -130,49 +167,94 @@ function PlanItem({ text, index }) {
 // ─── Results View ─────────────────────────────────────────────────────────────
 function AnalysisResults({ report, onReset }) {
   const [paramFilter, setParamFilter] = useState('all');
+  const [paramSearch, setParamSearch] = useState('');
 
   const risk = getRiskMeta(report.risk_score ?? 0);
-  const params = report.extracted_parameters ?? [];
-  const abnormalParams = params.filter(p => (p.status || 'normal').toLowerCase() !== 'normal');
-  const normalParams   = params.filter(p => (p.status || 'normal').toLowerCase() === 'normal');
+  const params = useMemo(() => report.extracted_parameters ?? [], [report.extracted_parameters]);
+  const abnormalParams = params.filter((p) => {
+    const s = (p.status || 'unknown').toLowerCase();
+    return s !== 'normal' && s !== 'unknown';
+  });
+  const normalParams = params.filter((p) => (p.status || '').toLowerCase() === 'normal');
+  const unclearParams = params.filter((p) => (p.status || 'unknown').toLowerCase() === 'unknown' || !!p.flag_discrepancy);
   const doctorQuestions = report.doctor_questions || [];
   const nextSteps = report.next_steps || [];
+  const missingOrUnclear = report.missing_or_unclear_items || [];
+  const validationSummary = report.validation_summary || null;
+  const tabularSignal = report.tabular_model_signal || null;
 
   const filteredParams = useMemo(() => {
-    if (paramFilter === 'abnormal') return params.filter(p => (p.status || 'normal') !== 'normal');
-    if (paramFilter === 'normal')   return params.filter(p => (p.status || 'normal') === 'normal');
-    return params;
-  }, [params, paramFilter]);
+    let base = params;
+    if (paramFilter === 'abnormal') {
+      base = params.filter((p) => {
+        const s = (p.status || 'unknown').toLowerCase();
+        return s !== 'normal' && s !== 'unknown';
+      });
+    } else if (paramFilter === 'normal') {
+      base = params.filter((p) => (p.status || '').toLowerCase() === 'normal');
+    } else if (paramFilter === 'unclear') {
+      base = params.filter((p) => (p.status || 'unknown').toLowerCase() === 'unknown' || !!p.flag_discrepancy);
+    }
 
-  // Parse plan text into bullet points
-  const parsePlan = (text) => {
-    if (!text) return [];
-    return text.split(/\n|•|\d+\.\s/).map(s => s.trim()).filter(s => s.length > 5);
+    const q = paramSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((p) =>
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.canonical_name || '').toLowerCase().includes(q) ||
+      (p.evidence_snippet || '').toLowerCase().includes(q)
+    );
+  }, [params, paramFilter, paramSearch]);
+
+  // Parse plan text or JSON string into readable bullet points
+  const parsePlan = (raw) => {
+    if (!raw) return [];
+    if (typeof raw === 'string' && raw.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(raw);
+        const items = [];
+        if (Array.isArray(parsed.guidelines)) items.push(...parsed.guidelines);
+        if (Array.isArray(parsed.schedule)) {
+          parsed.schedule.slice(0, 5).forEach((s) => {
+            if (s?.day && s?.activity) items.push(`${s.day}: ${s.activity} (${s.duration || s.intensity || ''})`);
+          });
+        }
+        if (parsed.nutrition_overview?.guidelines) items.push(...parsed.nutrition_overview.guidelines);
+        if (parsed.recommendations?.nutrition_tip) items.push(parsed.recommendations.nutrition_tip);
+        if (Array.isArray(parsed.recommendations?.foods_to_eat)) {
+          const foods = parsed.recommendations.foods_to_eat.map((f) => f.name).filter(Boolean).join(', ');
+          if (foods) items.push(`Prioritize: ${foods}`);
+        }
+        if (items.length > 0) return items;
+      } catch {
+        // fall through to text split
+      }
+    }
+    return String(raw).split(/\n|•|\d+\.\s/).map(s => s.trim()).filter(s => s.length > 5);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen bg-bg-base pb-12">
       {/* ─── Breadcrumb ───────────────────────────────────────────────── */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-500">
+      <div className="themed-surface halden-editorial-header border-x-0 border-t-0 px-4 sm:px-6 py-3">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-text-muted">
             <Link to="/" className="hover:text-indigo-600 transition-colors font-medium">Home</Link>
             <ChevronRight className="w-3.5 h-3.5" />
-            <button onClick={onReset} className="hover:text-indigo-600 transition-colors font-medium">Analysis</button>
+            <button onClick={onReset} className="hover:text-indigo-600 transition-colors font-medium cursor-pointer">Analysis</button>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-slate-800 dark:text-slate-200 font-semibold">Results</span>
+            <span className="text-text-main font-semibold">Clinical Intelligence Report</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={onReset}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all"
+              className="flex items-center gap-1.5 text-xs font-semibold text-text-main bg-bg-surface hover:bg-bg-surface-hover px-3.5 py-1.5 rounded-xl border border-border-subtle transition-all cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" /> New Report
             </button>
             {report.id && (
               <Link
                 to={`/report/${report.id}`}
-                className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 transition-all"
+                className="flex items-center gap-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3.5 py-1.5 rounded-xl transition-all"
               >
                 Full Report <ExternalLink className="w-3.5 h-3.5" />
               </Link>
@@ -182,27 +264,55 @@ function AnalysisResults({ report, onReset }) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* ─── Halden Port Executive Clinical Header ───────────────────── */}
+        <div className="themed-surface halden-editorial-header rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 font-metric-urban text-[10px] font-extrabold uppercase tracking-[0.18em] opacity-75">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+              EXECUTIVE CLINICAL INTELLIGENCE · VERIFIED EXTRACTION
+            </div>
+            <h1 className="font-display-serif text-2xl sm:text-3xl font-semibold tracking-tight">
+              {report.disease_type || 'Comprehensive Health Analysis'}
+            </h1>
+            <p className="text-xs sm:text-sm opacity-75 leading-relaxed">
+              {report.pdf_filename ? `Source: ${report.pdf_filename} · ` : ''}
+              {params.length} biomarker(s) parsed and checked against printed clinical intervals.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {report.patient_name && (
+              <span className="themed-card mosaic-glass-card px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 opacity-70" /> {report.patient_name}
+              </span>
+            )}
+            {report.patient_age && (
+              <span className="themed-card mosaic-glass-card px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 opacity-70" /> {report.patient_age}
+              </span>
+            )}
+          </div>
+        </div>
 
-        {/* ─── Hero Summary Row ─────────────────────────────────────────── */}
+        {/* ─── Mosaic Glass Bento KPI Row ──────────────────────────────── */}
         <motion.div
-          initial={{ opacity: 0, y: -15 }}
+          initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className="grid grid-cols-2 lg:grid-cols-5 gap-4"
         >
           {/* Health Score Gauge */}
-          <div className="col-span-2 lg:col-span-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col items-center justify-center gap-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Health Index</p>
+          <div className="col-span-2 lg:col-span-1 themed-card mosaic-glass-card rounded-2xl p-5 flex flex-col items-center justify-center gap-2">
+            <p className="font-metric-urban text-[10px] font-black uppercase tracking-widest text-text-muted">Health Index</p>
             <ScoreGauge score={report.risk_score ?? 0} />
           </div>
 
           {/* Report Type */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col justify-between gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
+          <div className="themed-card mosaic-glass-card rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/15 flex items-center justify-center">
               <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Report Type</p>
-              <p className="font-extrabold text-slate-800 dark:text-slate-200 text-sm leading-tight">{report.disease_type || 'General Health'}</p>
+              <p className="font-metric-urban text-[10px] font-black uppercase tracking-widest text-text-muted mb-1">Report Type</p>
+              <p className="font-extrabold text-text-main text-sm leading-tight">{report.disease_type || 'General Health'}</p>
               <div className="flex items-center gap-1.5 mt-1.5">
                 <span className={`w-2 h-2 rounded-full ${risk.dot}`} />
                 <span className={`text-xs font-bold ${risk.text}`}>{report.overall_status || risk.label}</span>
@@ -211,39 +321,39 @@ function AnalysisResults({ report, onReset }) {
           </div>
 
           {/* Abnormal Findings */}
-          <div className={`rounded-2xl border shadow-sm p-5 flex flex-col justify-between gap-3 ${abnormalParams.length > 0 ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}`}>
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${abnormalParams.length > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-slate-100 dark:bg-slate-800'}`}>
-              <XCircle className={`w-5 h-5 ${abnormalParams.length > 0 ? 'text-red-600' : 'text-slate-400'}`} />
+          <div className={`themed-card mosaic-glass-card rounded-2xl p-5 flex flex-col justify-between gap-3 ${abnormalParams.length > 0 ? 'border-rose-500/35' : ''}`}>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${abnormalParams.length > 0 ? 'bg-rose-500/15' : 'bg-slate-200/60 dark:bg-slate-800'}`}>
+              <XCircle className={`w-5 h-5 ${abnormalParams.length > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`} />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Abnormal</p>
-              <p className={`font-black text-4xl ${abnormalParams.length > 0 ? 'text-red-600' : 'text-slate-300'}`}>{abnormalParams.length}</p>
-              <p className="text-xs text-slate-500 mt-0.5">findings</p>
+              <p className="font-metric-urban text-[10px] font-black uppercase tracking-widest text-text-muted mb-1">Abnormal</p>
+              <p className={`font-metric-urban font-black text-4xl ${abnormalParams.length > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-text-muted'}`}>{abnormalParams.length}</p>
+              <p className="text-xs text-text-muted mt-0.5">findings</p>
             </div>
           </div>
 
           {/* Normal Findings */}
-          <div className="bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-200 dark:border-emerald-900 shadow-sm p-5 flex flex-col justify-between gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+          <div className="themed-card mosaic-glass-card rounded-2xl border-emerald-500/30 p-5 flex flex-col justify-between gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Normal</p>
-              <p className="font-black text-4xl text-emerald-600">{normalParams.length}</p>
-              <p className="text-xs text-slate-500 mt-0.5">findings</p>
+              <p className="font-metric-urban text-[10px] font-black uppercase tracking-widest text-text-muted mb-1">Normal</p>
+              <p className="font-metric-urban font-black text-4xl text-emerald-600 dark:text-emerald-400">{normalParams.length}</p>
+              <p className="text-xs text-text-muted mt-0.5">findings</p>
             </div>
           </div>
 
           {/* Patient Info */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col justify-between gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
+          <div className="themed-card mosaic-glass-card rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/15 flex items-center justify-center">
               <User className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Patient</p>
-              <p className="font-extrabold text-slate-800 dark:text-slate-200 text-sm leading-tight truncate">{report.patient_name || 'Anonymous'}</p>
+              <p className="font-metric-urban text-[10px] font-black uppercase tracking-widest text-text-muted mb-1">Patient</p>
+              <p className="font-extrabold text-text-main text-sm leading-tight truncate">{report.patient_name || 'Not Found'}</p>
               {report.patient_age && (
-                <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                <p className="text-xs text-text-muted mt-0.5 flex items-center gap-1">
                   <Calendar className="w-3 h-3" /> {report.patient_age}
                 </p>
               )}
@@ -251,12 +361,13 @@ function AnalysisResults({ report, onReset }) {
           </div>
         </motion.div>
 
-        {/* ─── Success Banner ──────────────────────────────────────────── */}
+        {/* ─── Success / Partial Uncertainty Banner ────────────────────── */}
         {params.length > 0 ? (
           <div className="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-200 dark:border-emerald-900 px-5 py-3.5">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
             <p className="text-sm font-bold text-emerald-800 dark:text-emerald-400">
-              Analysis Complete — {params.length} medical parameters extracted and analyzed from your report.
+              Analysis Complete — {params.length} clinical parameter(s) dynamically extracted and verified against printed ranges.
+              {validationSummary?.partial_risk_score && ' (Partial score: some items lack printed ranges or are from a scan.)'}
             </p>
           </div>
         ) : (
@@ -268,6 +379,20 @@ function AnalysisResults({ report, onReset }) {
           </div>
         )}
 
+        {missingOrUnclear.length > 0 && (
+          <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-2xl p-4 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              Verification &amp; Uncertainty Notes ({missingOrUnclear.length})
+            </div>
+            <ul className="list-disc pl-5 space-y-1 text-xs text-amber-900 dark:text-amber-200">
+              {missingOrUnclear.slice(0, 6).map((note, idx) => (
+                <li key={idx}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* ─── Main Grid ────────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           {/* ── Left: Primary content ──────────────────────────────────── */}
@@ -275,39 +400,61 @@ function AnalysisResults({ report, onReset }) {
 
             {/* Parameters Table */}
             {params.length > 0 && (
-              <Section title="Lab Parameters & Findings" icon={FlaskConical} iconColor="text-violet-500">
-                {/* Filter tabs */}
-                <div className="flex gap-2 mb-4">
-                  {[
-                    { key: 'all',      label: `All (${params.length})` },
-                    { key: 'abnormal', label: `Abnormal (${abnormalParams.length})` },
-                    { key: 'normal',   label: `Normal (${normalParams.length})` },
-                  ].map(({ key, label }) => (
-                    <button
-                      key={key}
-                      onClick={() => setParamFilter(key)}
-                      className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-all ${
-                        paramFilter === key
-                          ? 'bg-violet-600 text-white shadow-sm'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+              <Section title="Dynamically Extracted Parameters & Verification" icon={FlaskConical} iconColor="text-violet-500">
+                {/* Search + Filter controls */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { key: 'all',      label: `All (${params.length})` },
+                      { key: 'abnormal', label: `Abnormal (${abnormalParams.length})` },
+                      { key: 'normal',   label: `Normal (${normalParams.length})` },
+                      { key: 'unclear',  label: `Unclear / Flagged (${unclearParams.length})` },
+                    ].map(({ key, label }) => (
+                      <button
+                        key={key}
+                        onClick={() => setParamFilter(key)}
+                        className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-all ${
+                          paramFilter === key
+                            ? 'bg-violet-600 text-white shadow-sm'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative sm:w-60">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="search"
+                      value={paramSearch}
+                      onChange={(e) => setParamSearch(e.target.value)}
+                      placeholder="Filter any parameter..."
+                      aria-label="Filter extracted parameters"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 outline-none focus:border-violet-500"
+                    />
+                  </div>
                 </div>
                 <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                   <table className="w-full text-left">
                     <thead className="bg-slate-50 dark:bg-slate-950">
                       <tr className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                        <th className="px-4 py-3">Parameter</th>
+                        <th className="px-4 py-3">Parameter &amp; Evidence</th>
                         <th className="px-4 py-3">Value</th>
-                        <th className="px-4 py-3">Reference</th>
-                        <th className="px-4 py-3 text-center">Status</th>
+                        <th className="px-4 py-3">Printed Range &amp; Conf.</th>
+                        <th className="px-4 py-3 text-center">Deterministic Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {filteredParams.map((p, i) => <ParamRow key={i} param={p} index={i} />)}
+                      {filteredParams.length > 0 ? (
+                        filteredParams.map((p, i) => <ParamRow key={`${p.name}-${i}`} param={p} index={i} />)
+                      ) : (
+                        <tr>
+                          <td colSpan={4} className="px-4 py-6 text-center text-xs text-slate-400">
+                            No extracted parameters match the current filter.
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -423,6 +570,24 @@ function AnalysisResults({ report, onReset }) {
               </Section>
             )}
 
+            {/* Optional Calibrated Tabular Signal */}
+            {tabularSignal && tabularSignal.available && (
+              <Section title="Tabular Risk Signal (Optional ML)" icon={ShieldCheck} iconColor="text-cyan-500">
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-slate-500 font-semibold">Calibrated Signal</span>
+                    <span className="text-lg font-black text-cyan-600 dark:text-cyan-400">
+                      {tabularSignal.risk_score_signal} / 100
+                    </span>
+                  </div>
+                  <p className="text-slate-500 dark:text-slate-400">
+                    Model: <span className="font-semibold">{tabularSignal.dataset_name}</span> ({tabularSignal.features_present?.length || 0} canonical features observed)
+                  </p>
+                  <p className="text-[10px] text-slate-400 leading-relaxed">{tabularSignal.disclaimer}</p>
+                </div>
+              </Section>
+            )}
+
             {/* Quick Actions */}
             <div className="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 text-white">
               <ShieldCheck className="w-8 h-8 text-white/80 mb-3" />
@@ -452,51 +617,114 @@ function AnalysisResults({ report, onReset }) {
 }
 
 // ─── Upload View ──────────────────────────────────────────────────────────────
-function UploadView({ file, setFile, loading, error, onSubmit, wakingUp }) {
+const ANALYSIS_ARCHIVE_CARDS = [
+  {
+    index: 'ARCHIVE · 01',
+    category: 'EXTRACTION',
+    title: 'Multi-Engine PDF Parsing',
+    description: 'Extracts tables and text via pdfplumber, PyMuPDF, and PyPDF2, switching to Gemini Vision OCR for scanned documents.',
+  },
+  {
+    index: 'ARCHIVE · 02',
+    category: 'VERIFICATION',
+    title: 'Strict Reference Fidelity',
+    description: 'Preserves exact lab values, units, and patient demographics without inventing missing figures.',
+  },
+  {
+    index: 'ARCHIVE · 03',
+    category: 'CONTINUITY',
+    title: 'Longitudinal Delta Check',
+    description: 'Compares newly uploaded results against prior reports to track Improving or Worsening trajectories.',
+  },
+];
+
+function UploadView({ file, setFile, loading, error, onSubmit, wakingUp, isAuthError, onRelogin }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-100 dark:from-slate-950 dark:via-indigo-950/10 dark:to-slate-900 flex items-center justify-center p-6">
-      <div className="max-w-2xl w-full">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full mb-4">
-            <Heart className="w-3.5 h-3.5" /> AI Medical Analysis
+    <div className="min-h-screen bg-bg-base py-8 px-4 sm:px-6">
+      <div className="max-w-5xl w-full mx-auto space-y-8">
+        <div className="max-w-2xl mx-auto">
+          {/* Halden Port Editorial Upload Header */}
+          <div className="themed-surface halden-editorial-header rounded-2xl p-6 sm:p-8 text-center mb-6">
+            <div className="inline-flex items-center gap-2 bg-indigo-500/10 text-indigo-600 dark:text-cyan-300 border border-indigo-500/20 text-[11px] font-metric-urban font-black uppercase tracking-[0.16em] px-4 py-1.5 rounded-full mb-4">
+              <Heart className="w-3.5 h-3.5" /> Clinical Report Ingestion
+            </div>
+            <h1 className="font-display-serif text-3xl sm:text-4xl font-semibold mb-3">
+              Upload Your Medical Report
+            </h1>
+            <p className="opacity-75 text-sm max-w-lg mx-auto leading-relaxed">
+              Upload any PDF medical report — blood tests, lipid panels, thyroid, kidney, liver function, or scans.
+              Our pipeline dynamically extracts every parameter present without a fixed test list.
+            </p>
           </div>
-          <h1 className="text-3xl font-extrabold text-slate-800 dark:text-slate-100 mb-3">Upload Your Medical Report</h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm max-w-lg mx-auto leading-relaxed">
-            Upload any PDF medical report — blood tests, lipid panels, thyroid, kidney, liver function, and more.
-            Our AI will extract every parameter and generate a personalized health analysis.
+
+          <div className="themed-card mosaic-glass-card rounded-3xl p-6 sm:p-8 space-y-4">
+            {loading ? (
+              <AnalysisLoader wakingUp={wakingUp} />
+            ) : (
+              <>
+                <ReportUpload
+                  file={file}
+                  setFile={setFile}
+                  loading={loading}
+                  onSubmit={onSubmit}
+                  error={error}
+                />
+
+                {isAuthError && (
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-4 py-3">
+                    <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                      Your authentication session expired or is missing a valid token. Sign in again to analyze your report.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onRelogin}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition-colors flex-shrink-0 cursor-pointer"
+                    >
+                      <LogIn className="w-3.5 h-3.5" /> Sign In Again
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex items-start gap-2 pt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                  <span>
+                    Educational decision-support only. Extracted biomarkers are verified against printed ranges and should be reviewed with a licensed physician.
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          <p className="text-center text-xs text-slate-400 mt-4">
+            <Link to="/dashboard" className="hover:text-indigo-600 font-medium transition-colors">← Back to Dashboard</Link>
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-800 p-8">
-          {loading ? (
-            <AnalysisLoader wakingUp={wakingUp} />
-          ) : (
-            <>
-              <ReportUpload
-                file={file}
-                setFile={setFile}
-                loading={loading}
-                onSubmit={onSubmit}
-                error={error}
-              />
-
-              {/* Supported types */}
-              <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-xs font-bold text-slate-400 text-center mb-3 uppercase tracking-wider">Supported Report Types</p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {['Blood CBC', 'Lipid Profile', 'Liver Function', 'Kidney Function', 'Thyroid Panel', 'HbA1c / Diabetes', 'Urine Analysis', 'Metabolic Panel'].map(t => (
-                    <span key={t} className="text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-3 py-1 rounded-full">{t}</span>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
+        {/* Vertex Precision AI Pipeline Strip */}
+        <div className="themed-surface vertex-showcase-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 font-metric-urban text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+              Vertex Pipeline · 3-Stage Extraction + Deterministic Audit
+            </span>
+            <p className="text-xs text-slate-300">
+              Table-aligned parsing, Vision OCR fallback for scans, numeric range verification, and n8n alert thresholds (≥ 70 High / ≥ 85 Critical).
+            </p>
+          </div>
+          <Link
+            to="/services"
+            className="vertex-bottom-lit-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold flex-shrink-0"
+          >
+            Inspect Pipeline <ArrowRight className="w-3.5 h-3.5 text-cyan-300" />
+          </Link>
         </div>
 
-        <p className="text-center text-xs text-slate-400 mt-4">
-          <Link to="/dashboard" className="hover:text-indigo-600 font-medium transition-colors">← Back to Dashboard</Link>
-        </p>
+        {/* ATRIUM MTL Editorial Archive Band */}
+        <AtriumEditorialBand
+          eyebrow="DIAGNOSTIC ARCHIVE · OPEN-SCHEMA EXTRACTION"
+          title="Every Biomarker Indexed with Editorial Clarity"
+          subtitle="Structured ingestion across digital and scanned PDFs, organized for rapid clinician review."
+          cards={ANALYSIS_ARCHIVE_CARDS}
+        />
       </div>
     </div>
   );
@@ -508,31 +736,44 @@ export default function Analysis() {
   const [loading, setLoading] = useState(false);
   const [wakingUp, setWakingUp] = useState(false);
   const [error, setError] = useState('');
+  const [isAuthError, setIsAuthError] = useState(false);
   const [report, setReport] = useState(null);
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
   const handleUpload = async () => {
     if (!file) return;
     setError('');
+    setIsAuthError(false);
     setLoading(true);
     setWakingUp(false);
 
-    // If the request doesn't complete within 6 seconds, we assume the backend is starting up (cold start)
     const timer = setTimeout(() => {
       setWakingUp(true);
     }, 6000);
 
     const user = getUser();
+    if (!user?.token) {
+      clearTimeout(timer);
+      setLoading(false);
+      setIsAuthError(true);
+      setError('Not authenticated. Please sign in again to analyze your report.');
+      return;
+    }
+
     try {
       const data = await apiService.uploadReport(file, user?.id);
-      console.log('[Analysis] Upload response:', data);
       setReport(data);
     } catch (err) {
+      const status = err?.response?.status;
+      const detail = err?.response?.data?.detail;
+      const authProblem = status === 401 || (status === 403 && detail === 'Not authenticated');
+      setIsAuthError(authProblem);
       const msg =
         err.friendlyMessage ||
-        err?.response?.data?.detail ||
+        detail ||
         err?.message ||
         'Upload failed. Please check the file and try again.';
-      console.error('[Analysis] Upload error:', err);
       setError(msg);
     } finally {
       clearTimeout(timer);
@@ -541,10 +782,16 @@ export default function Analysis() {
     }
   };
 
+  const handleRelogin = () => {
+    logout();
+    navigate('/login');
+  };
+
   const handleReset = () => {
     setReport(null);
     setFile(null);
     setError('');
+    setIsAuthError(false);
   };
 
   if (report) {
@@ -559,6 +806,8 @@ export default function Analysis() {
       error={error}
       onSubmit={handleUpload}
       wakingUp={wakingUp}
+      isAuthError={isAuthError}
+      onRelogin={handleRelogin}
     />
   );
 }

@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: '/Tony-AI-Health-Analysis-System/',
+  base: globalThis.process?.env?.VERCEL ? '/' : '/Tony-AI-Health-Analysis-System/',
   plugins: [
     react(),
     tailwindcss(),

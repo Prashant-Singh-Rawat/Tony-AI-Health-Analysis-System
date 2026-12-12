@@ -1,4 +1,3 @@
-import React from 'react';
 import { Star, Truck, ShieldCheck, MapPin } from 'lucide-react';
 
 export default function PharmacyCard({ pharmacy, onOrder }) {

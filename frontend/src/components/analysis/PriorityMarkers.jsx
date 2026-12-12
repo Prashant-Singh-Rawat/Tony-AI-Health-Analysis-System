@@ -1,4 +1,3 @@
-import React from 'react';
 import { ShieldAlert, AlertTriangle, Info } from 'lucide-react';
 
 export default function PriorityMarkers({ parameters = [] }) {
@@ -56,7 +55,7 @@ export default function PriorityMarkers({ parameters = [] }) {
                 </div>
                 <h4 className="font-extrabold text-text-main text-sm mb-1">{param.name}</h4>
                 <p className="text-xs text-text-muted leading-relaxed">
-                  Value is <span className="font-bold text-text-main">{param.value} {param.unit}</span> (Reference interval: {param.reference_interval || 'N/A'}). Consider checking this marker first as it is outside the healthy range.
+                  Value is <span className="font-bold text-text-main">{param.value} {param.unit}</span> (Reference interval: {param.reference_range || param.reference_interval || 'N/A'}). Consider checking this marker first as it is outside the healthy range.
                 </p>
               </div>
             </div>

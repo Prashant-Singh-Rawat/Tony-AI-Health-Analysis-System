@@ -1,5 +1,4 @@
-import React from 'react';
-import { Target, Compass, RefreshCw } from 'lucide-react';
+import { Target, Compass } from 'lucide-react';
 
 export default function LifestyleActionMap({ parameters = [] }) {
   const isAbnormal = (status = '') => {

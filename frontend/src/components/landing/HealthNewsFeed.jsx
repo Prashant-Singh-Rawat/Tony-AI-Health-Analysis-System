@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { ExternalLink, RefreshCw, Wifi, WifiOff, Calendar, Tag, Sparkles } from 'lucide-react';
+import { useEffect, useState, useCallback } from 'react';
+import { ExternalLink, RefreshCw, WifiOff, Calendar, Tag, Sparkles } from 'lucide-react';
 import { fetchHealthNews, formatNewsDate } from '../../services/healthNewsService';
 
 export default function HealthNewsFeed({ count = 6 }) {
@@ -18,7 +18,11 @@ export default function HealthNewsFeed({ count = 6 }) {
   }, [count]);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) load();
+    });
+    return () => { active = false; };
   }, [load]);
 
   return (

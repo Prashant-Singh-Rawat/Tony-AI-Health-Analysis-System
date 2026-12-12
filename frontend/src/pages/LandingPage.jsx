@@ -2,15 +2,14 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Heart, MapPin, Activity, Stethoscope, Shield,
-  Award, Globe, Clock, ChevronRight, PhoneCall,
-  CalendarDays, Sparkles, ShieldCheck
+  Heart, Shield, Award, Globe, Clock
 } from 'lucide-react';
 import axios from 'axios';
 
 import MainNav from '../components/MainNav';
 import HeroSection from '../components/landing/HeroSection';
 import QuickActions from '../components/landing/QuickActions';
+import SolvaneBioHelixShowcase from '../components/showcase/SolvaneBioHelixShowcase';
 import HealthNewsFeed from '../components/landing/HealthNewsFeed';
 import PatientStoriesSection from '../components/landing/PatientStoriesSection';
 import FAQAccordion from '../components/landing/FAQAccordion';
@@ -65,12 +64,15 @@ export default function LandingPage() {
       {/* Bento action deck */}
       <QuickActions />
 
+      {/* Solvane DNA-Helix Bio-Intelligence Engine Showcase */}
+      <SolvaneBioHelixShowcase />
+
       {/* Enterprise values (Bento-style choose grid) */}
       <section className="py-24 bg-bg-surface relative">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-xl mx-auto mb-16">
-            <p className="text-[10px] font-black text-brand uppercase tracking-widest mb-3">Enterprise Standards</p>
-            <h2 className="text-3xl sm:text-4.5xl font-black tracking-tight leading-none text-gray-900 dark:text-white">
+            <p className="font-metric-urban text-[11px] font-bold text-brand uppercase tracking-[0.18em] mb-3">Enterprise Standards</p>
+            <h2 className="font-display-serif text-3xl sm:text-4xl font-semibold tracking-tight leading-tight text-gray-900 dark:text-white">
               Built on Clinical Integrity
             </h2>
             <p className="text-gray-500 mt-4 text-sm font-medium">

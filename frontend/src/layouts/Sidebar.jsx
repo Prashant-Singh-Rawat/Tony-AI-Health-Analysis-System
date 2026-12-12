@@ -15,7 +15,6 @@ import {
   BarChart2,
   Bell,
   Settings,
-  Menu,
   ChevronLeft,
   ChevronRight,
   LogOut,

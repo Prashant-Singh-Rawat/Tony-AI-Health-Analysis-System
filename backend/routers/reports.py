@@ -116,65 +116,74 @@ async def upload_and_analyze_report(
     if meaningful_chars < 100 or is_watermark_only or is_scanned:
         logger.info("[Upload] Text is low quality or watermark-only. Attempting OCR extraction...")
         ocr_text = ""
-        
-        try:
-            from pdf2image import convert_from_bytes
-            import config as cfg
-            images = convert_from_bytes(file_bytes, dpi=180, poppler_path=cfg.POPPLER_PATH)
-            
-            ocr_texts = []
-            for idx, img in enumerate(images[:5]):
-                ocr_prompt = "Perform OCR on this medical report page image. Extract and return ALL text, numbers, values, units, reference ranges, and flags exactly as written. Do not summarize. Do not write anything else besides the extracted text."
-                page_text = ""
-                for model_choice in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
+
+        if ai_service.client is not None:
+            try:
+                from pdf2image import convert_from_bytes
+                import config as cfg
+                images = convert_from_bytes(file_bytes, dpi=180, poppler_path=cfg.POPPLER_PATH)
+
+                ocr_texts = []
+                for idx, img in enumerate(images[:5]):
+                    ocr_prompt = (
+                        "Perform OCR on this medical report page image. "
+                        "Extract and return ALL text, numbers, values, units, reference ranges, and flags "
+                        "exactly as written, preserving table row alignment. Do not summarize."
+                    )
+                    page_text = ""
+                    for model_choice in ai_service.MODELS_TO_TRY:
+                        try:
+                            response = ai_service.client.models.generate_content(
+                                model=model_choice,
+                                contents=[ocr_prompt, img],
+                            )
+                            page_text = response.text or ""
+                            if page_text.strip():
+                                break
+                        except Exception:
+                            pass
+                    if page_text:
+                        ocr_texts.append(page_text)
+
+                ocr_text = "\n".join(ocr_texts).strip()
+            except Exception:
+                pass
+
+            if not ocr_text.strip():
+                from google.genai import types
+                for model_choice in ai_service.MODELS_TO_TRY:
                     try:
-                        response = ai_service.client.models.generate_content(
-                            model=model_choice,
-                            contents=[ocr_prompt, img],
+                        prompt = (
+                            "Perform OCR on this medical report PDF. "
+                            "Extract and return ALL text, numbers, values, units, reference ranges, and flags "
+                            "exactly as written, preserving table row alignment. Do not summarize."
                         )
-                        page_text = response.text or ""
-                        if page_text.strip():
+                        pdf_part = types.Part.from_bytes(data=file_bytes, mime_type="application/pdf")
+                        response = ai_service.client.models.generate_content(model=model_choice, contents=[prompt, pdf_part])
+                        if response.text and response.text.strip():
+                            ocr_text = response.text.strip()
                             break
                     except Exception:
                         pass
-                if page_text:
-                    ocr_texts.append(page_text)
-            
-            ocr_text = "\n".join(ocr_texts).strip()
-        except Exception:
-            pass
-
-        if not ocr_text.strip():
-            from google.genai import types
-            for model_choice in ["models/gemini-2.5-flash", "models/gemini-2.0-flash"]:
-                try:
-                    prompt = "Perform OCR on this medical report PDF. Extract and return ALL text, numbers, values, units, reference ranges, and flags exactly as written. Do not summarize. Do not write anything else besides the extracted text."
-                    pdf_part = types.Part.from_bytes(data=file_bytes, mime_type="application/pdf")
-                    response = ai_service.client.models.generate_content(model=model_choice, contents=[prompt, pdf_part])
-                    if response.text and response.text.strip():
-                        ocr_text = response.text.strip()
-                        break
-                except Exception:
-                    pass
 
         if ocr_text.strip():
             cleaned_ocr = re.sub(r'(?i)CamScanner', '', ocr_text)
             cleaned_ocr = re.sub(r' {2,}', ' ', cleaned_ocr)
             cleaned_ocr = cleaned_ocr.strip()
-            
+
             ocr_meaningful = len(cleaned_ocr.replace(" ", "").replace("\n", ""))
             if ocr_meaningful >= 50:
                 extracted_text = cleaned_ocr
                 is_scanned = True
                 engine_used = "vision_ocr"
                 meaningful_chars = ocr_meaningful
-                
+
                 from pdf_extractor import extract_patient_fields
                 pd = extract_patient_fields(cleaned_ocr)
                 patient_fields = pd["fields"]
 
-    if meaningful_chars < MIN_TEXT_FOR_ANALYSIS:
-        raise HTTPException(status_code=422, detail="This scanned PDF could not be read clearly. Please upload a clearer scan or image.")
+    if meaningful_chars < MIN_TEXT_FOR_ANALYSIS and not is_scanned:
+        raise HTTPException(status_code=422, detail="This PDF could not be read clearly. Please upload a clearer document.")
 
     # ── Stage 4: AI Analysis ──────────────────────────────────────────────────
     logger.info("[Upload] Starting AI analysis with Gemini...")
@@ -189,7 +198,12 @@ async def upload_and_analyze_report(
         if len(historical_reports) > 0:
             logger.info(f"[Upload] Found {len(historical_reports)} historical reports — running trend analysis")
             historical_texts = [r.extracted_text for r in historical_reports if r.extracted_text]
-            ai_result = ai_service.analyze_trend_with_gemini(historical_texts, extracted_text)
+            ai_result = ai_service.analyze_trend_with_gemini(
+                historical_texts,
+                extracted_text,
+                pdf_bytes=file_bytes if is_scanned else None,
+                is_scanned=is_scanned,
+            )
             _apply_verified_fields(ai_result, patient_fields)
         else:
             ai_result = ai_service.analyze_with_ai(
@@ -238,6 +252,9 @@ async def upload_and_analyze_report(
     response_dict = response_data.model_dump()
     response_dict["extraction_engine"] = engine_used
     response_dict["is_scanned_pdf"] = is_scanned
+    response_dict["missing_or_unclear_items"] = ai_result.get("missing_or_unclear_items") or []
+    response_dict["validation_summary"] = ai_result.get("validation_summary")
+    response_dict["tabular_model_signal"] = ai_result.get("tabular_model_signal")
 
     from fastapi.responses import JSONResponse
     return JSONResponse(content=_serialize(response_dict))
@@ -262,7 +279,25 @@ def get_report(
     if report.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Access denied: report belongs to another user")
 
-    return report
+    from clinical_validator import validate_and_ground_analysis
+    report_dict = schemas.Report.model_validate(report).model_dump()
+    if report_dict.get("extracted_parameters"):
+        validated = validate_and_ground_analysis(
+            {
+                "extracted_parameters": report_dict["extracted_parameters"],
+                "risk_score": report_dict.get("risk_score"),
+                "concerns": report_dict.get("concerns"),
+                "patient_age": report_dict.get("patient_age"),
+            },
+            extracted_text=report_dict.get("extracted_text") or "",
+            patient_age=report_dict.get("patient_age"),
+        )
+        report_dict["extracted_parameters"] = validated["extracted_parameters"]
+        report_dict["missing_or_unclear_items"] = validated.get("missing_or_unclear_items") or []
+        report_dict["validation_summary"] = validated.get("validation_summary")
+        report_dict["tabular_model_signal"] = validated.get("tabular_model_signal")
+
+    return report_dict
 
 
 @router.delete("/reports/{report_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  CheckCircle, TrendingUp, TrendingDown, Activity, AlertTriangle,
+  TrendingUp, TrendingDown, Activity, AlertTriangle, Search,
   ListChecks, ArrowLeft, Download, ShieldCheck, HeartPulse, Info, Trash2
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -28,6 +28,30 @@ export default function Report() {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [paramSearch, setParamSearch] = useState('');
+  const [paramStatusFilter, setParamStatusFilter] = useState('all');
+
+  const extractedParams = useMemo(() => report?.extracted_parameters ?? [], [report]);
+  const filteredParams = useMemo(() => {
+    let base = extractedParams;
+    if (paramStatusFilter === 'abnormal') {
+      base = extractedParams.filter((p) => {
+        const s = (p.status || 'unknown').toLowerCase();
+        return s !== 'normal' && s !== 'unknown';
+      });
+    } else if (paramStatusFilter === 'normal') {
+      base = extractedParams.filter((p) => (p.status || '').toLowerCase() === 'normal');
+    } else if (paramStatusFilter === 'unclear') {
+      base = extractedParams.filter((p) => (p.status || 'unknown').toLowerCase() === 'unknown' || !!p.flag_discrepancy);
+    }
+    const q = paramSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((p) =>
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.canonical_name || '').toLowerCase().includes(q) ||
+      (p.evidence_snippet || '').toLowerCase().includes(q)
+    );
+  }, [extractedParams, paramSearch, paramStatusFilter]);
 
   useEffect(() => {
     const fetchReport = async () => {
@@ -163,7 +187,7 @@ export default function Report() {
   
   try { 
     exercisePlanJSON = JSON.parse(report.exercise_plan); 
-  } catch (e) {
+  } catch {
     if (report.exercise_plan && typeof report.exercise_plan === 'string') {
       exercisePlanJSON = {
         plan_overview: { calories_burn: 2000, recommended_days: "5 Days", strength_days: "2 Days", daily_avg: "30 Min" },
@@ -184,7 +208,7 @@ export default function Report() {
 
   try { 
     foodPlanJSON = JSON.parse(report.food_plan); 
-  } catch (e) {
+  } catch {
     if (report.food_plan && typeof report.food_plan === 'string') {
       foodPlanJSON = {
         nutrition_overview: { focus: ["Balanced Diet"], guidelines: [report.food_plan], hydration_glasses: 8 },
@@ -231,21 +255,27 @@ export default function Report() {
         </button>
       </div>
 
-      {/* Main Diagnostic Card Layout */}
-      <div className="bg-bg-surface border border-border-subtle rounded-3xl overflow-hidden shadow-xl">
-        {/* Banner Section */}
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-8 text-white relative overflow-hidden border-b border-border-subtle">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-brand-primary/10 rounded-full blur-3xl" />
+      {/* Main Diagnostic Card Layout (Halden Port + Mosaic Glass) */}
+      <div className="themed-card mosaic-glass-card rounded-3xl overflow-hidden">
+        {/* Halden Port Architectural Banner */}
+        <div className="themed-surface halden-editorial-header border-x-0 border-t-0 px-6 py-7 relative overflow-hidden">
           <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <ShieldCheck className="w-6 h-6 text-emerald-400" />
-                <h1 className="text-2xl font-extrabold tracking-tight">AI Health Analysis Report</h1>
+              <div className="flex items-center gap-2 mb-1.5">
+                <ShieldCheck className="w-5 h-5 text-emerald-500" />
+                <span className="font-metric-urban text-[10px] font-extrabold uppercase tracking-[0.18em] opacity-75">
+                  REPORT #{report.id} · CLINICAL INTELLIGENCE ARCHIVE
+                </span>
               </div>
-              <p className="text-xs text-slate-400">Personalized biomarker parsing & prevention guide</p>
+              <h1 className="font-display-serif text-2xl sm:text-3xl font-semibold tracking-tight">
+                AI Health Analysis Report
+              </h1>
+              <p className="text-xs opacity-75 mt-1">
+                {report.pdf_filename ? `${report.pdf_filename} · ` : ''}Personalized open-schema biomarker parsing &amp; verification
+              </p>
             </div>
-            <div className="text-left sm:text-right">
-              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-black block">Generated On</span>
+            <div className="text-left sm:text-right themed-card mosaic-glass-card px-4 py-2.5 rounded-xl">
+              <span className="font-metric-urban text-[10px] opacity-65 uppercase tracking-widest font-black block">Generated On</span>
               <span className="text-sm font-semibold">{new Date(report.timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
             </div>
           </div>
@@ -279,13 +309,13 @@ export default function Report() {
             </div>
           )}
 
-          {/* Top Row Indicators */}
+          {/* Top Row Indicators (Mosaic Glass Bento) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Risk Gauge Card */}
-            <Card className="flex flex-col justify-center bg-bg-surface-hover/20">
-              <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Calculated Risk Score</p>
+            <div className="themed-card mosaic-glass-card rounded-2xl p-6 flex flex-col justify-center">
+              <p className="font-metric-urban text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Calculated Risk Score</p>
               <div className="flex items-baseline gap-1.5">
-                <span className={`text-5xl font-black ${getRiskColor(report.risk_score)}`}>
+                <span className={`font-metric-urban text-5xl font-black ${getRiskColor(report.risk_score)}`}>
                   {report.risk_score?.toFixed(0)}
                 </span>
                 <span className="text-sm text-text-muted">/ 100</span>
@@ -296,29 +326,29 @@ export default function Report() {
                   style={{ width: `${report.risk_score}%` }}
                 />
               </div>
-            </Card>
+            </div>
 
             {/* Disease Type Info */}
-            <Card className="flex items-center gap-4">
+            <div className="themed-card mosaic-glass-card rounded-2xl p-6 flex items-center gap-4">
               <div className="p-3 bg-brand-primary/10 rounded-2xl text-brand-primary">
                 <Activity className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">Diagnostic Category</p>
-                <p className="text-lg font-extrabold text-text-main mt-0.5 leading-tight">{report.disease_type || 'General Health'}</p>
+                <p className="font-metric-urban text-[10px] font-bold text-text-muted uppercase tracking-wider">Diagnostic Category</p>
+                <p className="font-display-serif text-lg font-semibold text-text-main mt-0.5 leading-tight">{report.disease_type || 'General Health'}</p>
               </div>
-            </Card>
+            </div>
 
             {/* Overall Status */}
-            <Card className="flex items-center gap-4">
+            <div className="themed-card mosaic-glass-card rounded-2xl p-6 flex items-center gap-4">
               <div className="p-3 bg-bg-surface-hover rounded-2xl">
                 {getStatusIcon(report.overall_status)}
               </div>
               <div>
-                <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">Overall Trend</p>
-                <p className="text-lg font-extrabold text-text-main mt-0.5 leading-tight">{report.overall_status}</p>
+                <p className="font-metric-urban text-[10px] font-bold text-text-muted uppercase tracking-wider">Overall Trend</p>
+                <p className="font-display-serif text-lg font-semibold text-text-main mt-0.5 leading-tight">{report.overall_status}</p>
               </div>
-            </Card>
+            </div>
           </div>
 
           {/* Trajectory Projection Chart */}
@@ -356,42 +386,121 @@ export default function Report() {
             </Card>
           )}
 
-          {/* Extracted Lab Parameters Table */}
-          {report.extracted_parameters && report.extracted_parameters.length > 0 && (
-            <div className="border border-border-subtle rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 bg-bg-surface-hover/30 border-b border-border-subtle">
-                <h3 className="text-sm font-bold text-text-main flex items-center gap-1.5">
-                  <ListChecks className="w-4.5 h-4.5 text-brand-primary" /> Extracted Parameters
-                </h3>
+          {/* Extracted Lab Parameters Table (ATRIUM MTL Archive Rhythm) */}
+          {extractedParams.length > 0 && (
+            <div
+              className="themed-card atrium-editorial-surface atrium-grain rounded-2xl overflow-hidden"
+            >
+              <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: 'var(--atrium-border)' }}>
+                <div>
+                  <span className="font-metric-urban text-[10px] font-bold uppercase tracking-[0.18em] opacity-65 block mb-0.5">
+                    ARCHIVE TABLE · {extractedParams.length} PARAMETERS
+                  </span>
+                  <h3 className="font-display-serif text-base font-semibold flex items-center gap-1.5">
+                    <ListChecks className="w-4.5 h-4.5 text-brand-primary" /> Extracted Parameters
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {['all', 'abnormal', 'normal', 'unclear'].map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setParamStatusFilter(key)}
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-lg capitalize transition-colors cursor-pointer ${
+                        paramStatusFilter === key
+                          ? 'bg-brand-primary text-white'
+                          : 'bg-bg-base border border-border-subtle text-text-muted hover:text-text-main'
+                      }`}
+                    >
+                      {key}
+                    </button>
+                  ))}
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-text-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="search"
+                      value={paramSearch}
+                      onChange={(e) => setParamSearch(e.target.value)}
+                      placeholder="Search parameters..."
+                      aria-label="Search extracted parameters"
+                      className="pl-8 pr-3 py-1 text-xs rounded-lg border border-border-subtle bg-bg-base text-text-main outline-none focus:border-brand-primary"
+                    />
+                  </div>
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="bg-bg-surface border-b border-border-subtle text-[10px] font-bold text-text-muted uppercase tracking-wider">
-                      <th className="px-6 py-3">Parameter Name</th>
+                      <th className="px-6 py-3">Parameter &amp; Evidence</th>
                       <th className="px-6 py-3">Measured Value</th>
-                      <th className="px-6 py-3">Reference Range</th>
+                      <th className="px-6 py-3">Reference Range &amp; Conf.</th>
                       <th className="px-6 py-3 text-right">Status Flag</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-subtle">
-                    {report.extracted_parameters.map((param, idx) => (
-                      <tr key={idx} className="hover:bg-bg-surface-hover/20 transition-colors">
-                        <td className="px-6 py-3.5 font-bold text-text-main">{param.name}</td>
-                        <td className="px-6 py-3.5 font-extrabold text-text-main text-sm">
-                          {param.value} <span className="text-[10px] text-text-muted font-normal ml-0.5">{param.unit}</span>
-                        </td>
-                        <td className="px-6 py-3.5 text-text-muted font-medium">{param.reference_interval}</td>
-                        <td className="px-6 py-3.5 text-right">
-                          <Badge variant={param.status?.toLowerCase() === 'normal' ? 'success' : param.status?.toLowerCase() === 'high' ? 'danger' : 'warning'}>
-                            {param.status?.toUpperCase() || 'NORMAL'}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredParams.map((param, idx) => {
+                      const effectiveStatus = param.computed_status && param.computed_status !== 'unknown'
+                        ? param.computed_status
+                        : (param.status || 'unknown');
+                      const confPct = typeof param.confidence === 'number' ? Math.round(param.confidence * 100) : null;
+                      const showCanon = param.canonical_name && param.canonical_name.toLowerCase() !== (param.name || '').toLowerCase();
+                      return (
+                        <tr key={`${param.name}-${idx}`} className="hover:bg-bg-surface-hover/20 transition-colors">
+                          <td className="px-6 py-3.5 align-top">
+                            <div className="font-bold text-text-main">{param.name}</div>
+                            {showCanon && (
+                              <div className="text-[11px] text-text-muted">Canonical: {param.canonical_name}</div>
+                            )}
+                            {param.evidence_snippet && (
+                              <div className="text-[10px] text-text-muted mt-1 font-mono line-clamp-2">
+                                “{param.evidence_snippet}”
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-6 py-3.5 font-extrabold text-text-main text-sm align-top whitespace-nowrap">
+                            {param.value ?? '—'} <span className="text-[10px] text-text-muted font-normal ml-0.5">{param.unit}</span>
+                            {param.reported_flag && (
+                              <div className="text-[10px] font-semibold text-text-muted mt-0.5">
+                                Printed: {param.reported_flag}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-6 py-3.5 text-text-muted font-medium align-top">
+                            <div>{param.reference_range || param.reference_interval || '—'}</div>
+                            {confPct !== null && (
+                              <div className="text-[10px] opacity-75 mt-1">Conf: {confPct}%</div>
+                            )}
+                          </td>
+                          <td className="px-6 py-3.5 text-right align-top">
+                            <Badge variant={effectiveStatus.toLowerCase() === 'normal' ? 'success' : effectiveStatus.toLowerCase() === 'high' ? 'danger' : 'warning'}>
+                              {effectiveStatus.toUpperCase()}
+                            </Badge>
+                            {param.flag_discrepancy && (
+                              <p className="text-[10px] text-amber-500 font-semibold mt-1 max-w-[180px] ml-auto leading-tight">
+                                {param.flag_discrepancy}
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+
+          {report.missing_or_unclear_items && report.missing_or_unclear_items.length > 0 && (
+            <div className="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-4 space-y-1.5">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                Verification &amp; Uncertainty Notes
+              </p>
+              <ul className="list-disc pl-5 text-xs text-text-main space-y-1">
+                {report.missing_or_unclear_items.slice(0, 6).map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
             </div>
           )}
 

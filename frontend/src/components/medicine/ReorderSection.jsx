@@ -1,4 +1,3 @@
-import React from 'react';
 import { History, Star, ShoppingCart } from 'lucide-react';
 
 export default function ReorderSection({ onSelectMedicine }) {

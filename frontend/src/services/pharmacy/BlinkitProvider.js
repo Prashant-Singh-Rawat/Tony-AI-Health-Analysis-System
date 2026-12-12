@@ -31,7 +31,7 @@ export class BlinkitProvider extends PharmacyProvider {
     );
   }
 
-  async getNearbyPharmacies(lat, lon) {
+  async getNearbyPharmacies() {
     await new Promise((r) => setTimeout(r, 400));
     return [
       { id: 'bk-p1', name: 'Blinkit Dark Store — Connaught Place', distance: 1.2, rating: 4.8, deliveryTime: 10, deliveryFee: 0, isOpen: true, is24Hour: true, emoji: '⚡', address: 'CP, New Delhi', providerId: 'blinkit' },
@@ -39,7 +39,7 @@ export class BlinkitProvider extends PharmacyProvider {
     ];
   }
 
-  async placeOrder(items, deliveryAddress) {
+  async placeOrder() {
     await new Promise((r) => setTimeout(r, 800));
     return { orderId: `BLK-${Date.now()}`, status: 'confirmed', provider: 'blinkit', estimatedTime: 10 };
   }

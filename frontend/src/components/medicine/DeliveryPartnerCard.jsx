@@ -1,8 +1,7 @@
-import React from 'react';
 import { Check, AlertCircle } from 'lucide-react';
 
 export default function DeliveryPartnerCard({ provider, isAvailable }) {
-  const { name, tagline, color, bgColor, emoji } = provider;
+  const { name, tagline, color, emoji } = provider;
 
   return (
     <div

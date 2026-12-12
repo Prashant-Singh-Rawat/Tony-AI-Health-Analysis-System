@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileSearch, Cpu, ScanText, Microscope,
-  Brain, CheckCircle2, ShieldCheck, Sparkles
+  Brain, CheckCircle2, ShieldCheck, Check
 } from 'lucide-react';
 
 const STAGES = [
@@ -12,54 +12,47 @@ const STAGES = [
     sub: 'Detecting format — digital text or scanned image PDF',
     duration: 2500,
     color: 'from-rose-500 to-red-600',
-    glow: 'shadow-red-200',
   },
   {
     icon: Cpu,
     label: 'Running Multi-Engine Extraction…',
-    sub: 'Trying pdfplumber → PyMuPDF → PyPDF2 to get the richest text',
+    sub: 'Aligning table rows and columns via pdfplumber → PyMuPDF → PyPDF2',
     duration: 3500,
     color: 'from-orange-500 to-amber-500',
-    glow: 'shadow-amber-200',
   },
   {
     icon: ScanText,
     label: 'Detecting Patient Details…',
-    sub: 'Regex patterns scanning for Name, Age, Gender, Hospital, Doctor…',
+    sub: 'Extracting verified demographics without inventing missing fields',
     duration: 3000,
     color: 'from-violet-500 to-purple-600',
-    glow: 'shadow-purple-200',
   },
   {
     icon: Microscope,
-    label: 'Analyzing Biomarkers & Lab Values…',
-    sub: 'Extracting test names, values, units, and reference ranges',
+    label: 'Parsing Open-Schema Biomarkers…',
+    sub: 'Capturing all test names, values, units, and printed ranges',
     duration: 4000,
     color: 'from-blue-500 to-indigo-600',
-    glow: 'shadow-blue-200',
   },
   {
     icon: Brain,
     label: 'Generating AI Clinical Insights…',
-    sub: 'Gemini 2.5 Flash structuring findings, risk score, and recommendations',
+    sub: 'Gemini Flash structuring findings, lifestyle guidance, and doctor questions',
     duration: 5000,
     color: 'from-emerald-500 to-teal-500',
-    glow: 'shadow-emerald-200',
   },
   {
     icon: CheckCircle2,
-    label: 'Finalizing Report…',
-    sub: 'Validating patient data, cross-checking values, preparing your analysis',
+    label: 'Running Deterministic Verification…',
+    sub: 'Validating numeric comparisons and flagging partial/unclear ranges',
     duration: 1500,
-    color: 'from-brand to-rose-700',
-    glow: 'shadow-red-200',
+    color: 'from-cyan-500 to-emerald-600',
   },
 ];
 
 export default function AnalysisLoader({ wakingUp = false }) {
   const [stageIndex, setStageIndex] = useState(0);
   const [progress, setProgress] = useState(0);
-
 
   useEffect(() => {
     let totalMs = 0;
@@ -70,12 +63,8 @@ export default function AnalysisLoader({ wakingUp = false }) {
       totalMs += stage.duration;
     });
 
-    // Smooth progress bar advancing
     const interval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 95) return 95;
-        return prev + 0.3;
-      });
+      setProgress((prev) => (prev >= 95 ? 95 : prev + 0.35));
     }, 80);
 
     return () => {
@@ -88,97 +77,123 @@ export default function AnalysisLoader({ wakingUp = false }) {
   const Icon = current.icon;
 
   return (
-    <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-      {/* Animated Icon Ring */}
-      <div className="relative w-28 h-28 mb-8">
-        <svg
-          className="absolute inset-0 w-full h-full -rotate-90"
-          viewBox="0 0 112 112"
-          aria-hidden="true"
-        >
-          <circle cx="56" cy="56" r="50" fill="none" stroke="#FFE4E4" strokeWidth="5" />
-          <motion.circle
-            cx="56" cy="56" r="50"
-            fill="none"
-            stroke="#E53935"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={`${Math.round(progress * 3.14)} 314`}
-            animate={{ strokeDasharray: `${Math.round(progress * 3.14)} 314` }}
-            transition={{ duration: 0.3 }}
-          />
-        </svg>
+    <div className="py-8 px-2 sm:px-4 space-y-8">
+      {/* Halden Editorial Status Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle">
+        <div>
+          <p className="font-metric-urban text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-cyan-400">
+            STAGE {stageIndex + 1} OF {STAGES.length} · EXTRACTION &amp; VALIDATION
+          </p>
+          <h2 className="font-display-serif text-xl sm:text-2xl font-semibold text-text-main mt-0.5">
+            Building Clinical Intelligence Report
+          </h2>
+        </div>
+        <span className="font-metric-urban text-sm font-black px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-cyan-300 border border-indigo-500/20">
+          {Math.round(progress)}%
+        </span>
+      </div>
+
+      {/* Central Ring + Current Stage */}
+      <div className="flex flex-col items-center text-center">
+        <div className="relative w-24 h-24 mb-5">
+          <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 112 112" aria-hidden="true">
+            <circle cx="56" cy="56" r="50" fill="none" stroke="rgba(148,163,184,0.22)" strokeWidth="5" />
+            <motion.circle
+              cx="56"
+              cy="56"
+              r="50"
+              fill="none"
+              stroke="var(--brand-primary)"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray={`${Math.round(progress * 3.14)} 314`}
+              animate={{ strokeDasharray: `${Math.round(progress * 3.14)} 314` }}
+              transition={{ duration: 0.3 }}
+            />
+          </svg>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={stageIndex}
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              className="absolute inset-0 flex items-center justify-center"
+            >
+              <div className={`w-14 h-14 bg-gradient-to-br ${current.color} rounded-2xl flex items-center justify-center shadow-lg`}>
+                <Icon className="w-7 h-7 text-white" />
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
         <AnimatePresence mode="wait">
           <motion.div
             key={stageIndex}
-            initial={{ scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.7, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="absolute inset-0 flex items-center justify-center"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-1.5"
           >
-            <div className={`w-16 h-16 bg-gradient-to-br ${current.color} rounded-2xl flex items-center justify-center shadow-lg ${current.glow}`}>
-              <Icon className="w-8 h-8 text-white" />
-            </div>
+            <h3 className="text-lg font-extrabold text-text-main tracking-tight">{current.label}</h3>
+            <p className="text-text-muted text-xs sm:text-sm max-w-md mx-auto leading-relaxed">{current.sub}</p>
           </motion.div>
         </AnimatePresence>
+
+        {/* Progress Bar */}
+        <div className="w-full max-w-md bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 mt-6 overflow-hidden">
+          <motion.div
+            className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-brand-primary to-emerald-500"
+            animate={{ width: `${progress}%` }}
+            transition={{ duration: 0.3 }}
+          />
+        </div>
       </div>
 
-      {/* Stage Text */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={stageIndex}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.35 }}
-          className="space-y-2"
-        >
-          <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">{current.label}</h3>
-          <p className="text-gray-500 text-sm max-w-sm mx-auto font-medium leading-relaxed">{current.sub}</p>
-        </motion.div>
-      </AnimatePresence>
-
-      {/* Progress Bar */}
-      <div className="w-full max-w-sm bg-red-50 rounded-full h-2.5 mt-9 overflow-hidden">
-        <motion.div
-          className="h-full rounded-full bg-gradient-to-r from-brand to-rose-700"
-          animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.3 }}
-        />
+      {/* Modular 6-Stage Checklist Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {STAGES.map((st, idx) => {
+          const done = idx < stageIndex;
+          const active = idx === stageIndex;
+          return (
+            <div
+              key={st.label}
+              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs transition-colors ${
+                active
+                  ? 'bg-indigo-500/10 border-indigo-500/35 text-text-main font-bold'
+                  : done
+                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold'
+                  : 'bg-slate-100/60 dark:bg-slate-900/50 border-border-subtle text-text-muted'
+              }`}
+            >
+              <span
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black flex-shrink-0 ${
+                  done
+                    ? 'bg-emerald-500 text-white'
+                    : active
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-300/60 dark:bg-slate-800 text-text-muted'
+                }`}
+              >
+                {done ? <Check className="w-3 h-3" /> : idx + 1}
+              </span>
+              <span className="truncate">{st.label.replace('…', '')}</span>
+            </div>
+          );
+        })}
       </div>
-      <p className="text-xs text-gray-400 mt-2.5 font-bold tracking-wider">{Math.round(progress)}% COMPLETE</p>
 
       {wakingUp && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-6 p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-400 rounded-2xl text-xs max-w-sm mx-auto font-bold leading-relaxed animate-pulse"
-        >
-          Backend is waking up from standby. The first request can take up to 50 seconds on the Render free plan. Please wait...
-        </motion.div>
+        <div className="p-4 bg-amber-50 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300 rounded-2xl text-xs max-w-md mx-auto text-center font-semibold leading-relaxed">
+          Backend is waking up from standby. The first request can take up to 50 seconds on the Render free plan. Please wait…
+        </div>
       )}
 
-
-      {/* Stage dots progress track */}
-      <div className="flex gap-2 mt-7">
-        {STAGES.map((s, i) => (
-          <motion.div
-            key={i}
-            animate={{
-              width: i === stageIndex ? 24 : 8,
-              backgroundColor: i < stageIndex ? '#E53935' : i === stageIndex ? '#E53935' : '#FFE4E4'
-            }}
-            className="rounded-full h-2 transition-colors"
-          />
-        ))}
-      </div>
-
-      {/* Security indicator */}
-      <div className="mt-9 flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">
+      <div className="flex items-center justify-center gap-2 text-[11px] text-text-muted font-semibold">
         <ShieldCheck className="w-4 h-4 text-emerald-500" />
-        Your medical documents are processed securely and never shared.
+        <span>Zero Fabricated Data · Preserving Exact Printed Values</span>
       </div>
     </div>
   );

@@ -1,13 +1,12 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, Search, Bell, Menu, X, ShieldAlert, Sparkles, ChevronDown, Check, LogOut, User } from 'lucide-react';
+import { Heart, Bell, Menu, X, ShieldAlert, Sparkles, ChevronDown, LogOut, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
+import ThemeToggle from './ThemeToggle';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export default function MainNav({ detectedState, userLat, userLon }) {
+export default function MainNav() {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -59,13 +58,7 @@ export default function MainNav({ detectedState, userLat, userLon }) {
           </button>
 
           {/* Theme switcher */}
-          <button
-            onClick={toggleTheme}
-            className="p-2 rounded-xl hover:bg-red-50/40 dark:hover:bg-gray-800 transition font-bold text-xs"
-            aria-label="Toggle theme"
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
+          <ThemeToggle />
 
           {/* Emergency trigger — animated red gradient */}
           <a

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ListTodo, CheckSquare, Square } from 'lucide-react';
 
 export default function NextHealthSteps({ parameters = [], hasConcerns = false, hasDietPlan = false, hasExercisePlan = false }) {

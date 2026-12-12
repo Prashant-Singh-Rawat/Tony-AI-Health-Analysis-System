@@ -1,5 +1,4 @@
-import React from 'react';
-import { Sparkles, TrendingUp, HelpCircle } from 'lucide-react';
+import { Sparkles, TrendingUp } from 'lucide-react';
 
 export default function TrendReadiness({ currentRisk = 0, previousRisk = null }) {
   const isTrendAvailable = previousRisk !== null;

@@ -1,9 +1,8 @@
-import React from 'react';
 import { DELIVERY_STEPS } from '../../hooks/useDeliveryTracking';
-import { Truck, CheckCircle2, Circle, AlertCircle } from 'lucide-react';
+import { Truck, CheckCircle2, Circle } from 'lucide-react';
 
 export default function DeliveryTracker({ tracking }) {
-  const { activeOrder, currentStep, currentStepIndex, stepTimestamps, cancelOrder } = tracking;
+  const { activeOrder, currentStepIndex, stepTimestamps, cancelOrder } = tracking;
 
   if (!activeOrder) return null;
 

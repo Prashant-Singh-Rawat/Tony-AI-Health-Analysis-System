@@ -31,7 +31,7 @@ export class Apollo247Provider extends PharmacyProvider {
     );
   }
 
-  async getNearbyPharmacies(lat, lon) {
+  async getNearbyPharmacies() {
     await new Promise((r) => setTimeout(r, 450));
     return [
       { id: 'ap-p1', name: 'Apollo Pharmacy — Safdarjung', distance: 0.8, rating: 4.9, deliveryTime: 30, deliveryFee: 20, isOpen: true, is24Hour: true, emoji: '🏥', address: 'Safdarjung, New Delhi', providerId: 'apollo247' },
@@ -39,7 +39,7 @@ export class Apollo247Provider extends PharmacyProvider {
     ];
   }
 
-  async placeOrder(items, deliveryAddress) {
+  async placeOrder() {
     await new Promise((r) => setTimeout(r, 700));
     return { orderId: `AP-${Date.now()}`, status: 'confirmed', provider: 'apollo247', estimatedTime: 30 };
   }

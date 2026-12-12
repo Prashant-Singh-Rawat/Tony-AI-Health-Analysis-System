@@ -1,5 +1,4 @@
-import React from 'react';
-import { AlertCircle, CheckCircle, Activity, Award } from 'lucide-react';
+import { AlertCircle, CheckCircle, Activity } from 'lucide-react';
 
 export default function HealthSummaryBar({ riskScore = 0, overallStatus = 'Unknown', diseaseType = 'General Health', parameters = [] }) {
   const normalCount = parameters.filter(

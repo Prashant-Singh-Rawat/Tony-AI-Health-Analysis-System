@@ -1,5 +1,5 @@
-from pydantic import BaseModel
-from typing import List, Optional
+from pydantic import BaseModel, Field
+from typing import Any, List, Optional, Union
 from datetime import datetime
 
 class GoogleAuth(BaseModel):
@@ -40,6 +40,22 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     email: Optional[str] = None
 
+class ExtractedParameter(BaseModel):
+    """Dynamic open-schema representation for any extracted medical parameter or finding."""
+    name: str
+    canonical_name: Optional[str] = None
+    value: Optional[Union[float, int, str]] = None
+    unit: Optional[str] = None
+    reference_range: Optional[str] = None
+    reference_interval: Optional[str] = None
+    reported_flag: Optional[str] = None
+    computed_status: str = "unknown"
+    status: str = "unknown"
+    flag_discrepancy: Optional[str] = None
+    confidence: float = Field(default=0.85, ge=0.0, le=1.0)
+    evidence_snippet: Optional[str] = None
+
+
 class ReportBase(BaseModel):
     pdf_filename: Optional[str] = None
     extracted_text: Optional[str] = None
@@ -51,10 +67,13 @@ class ReportBase(BaseModel):
     exercise_plan: Optional[str] = None
     food_plan: Optional[str] = None
     overall_status: Optional[str] = None
-    extracted_parameters: Optional[list] = None
+    extracted_parameters: Optional[List[Any]] = None
     potential_diseases: Optional[list] = None
     doctor_questions: Optional[list] = None
     next_steps: Optional[list] = None
+    missing_or_unclear_items: Optional[List[str]] = None
+    validation_summary: Optional[dict] = None
+    tabular_model_signal: Optional[dict] = None
 
 
 class ReportCreate(ReportBase):

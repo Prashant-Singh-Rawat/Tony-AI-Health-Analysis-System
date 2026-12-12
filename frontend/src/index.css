@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap');
 @import "tailwindcss";
 
 /* ─── Fix: Make Tailwind v4 dark: prefix respond to html.dark class ─── */
@@ -46,6 +45,60 @@
   --shadow-card:     0 4px 20px rgba(229, 57, 53, 0.04), 0 8px 32px rgba(229, 57, 53, 0.02);
   --shadow-raised:   0 12px 40px rgba(198, 40, 40, 0.08), 0 20px 80px rgba(198, 40, 40, 0.04);
   --shadow-floating: 0 30px 100px rgba(198, 40, 40, 0.1), 0 20px 60px rgba(198, 40, 40, 0.05);
+
+  /* ─── Cross-Spec Design Tokens (Mindora / Vertex / Atrium / Companion) ─── */
+  --font-display-serif: 'Brygada 1918', Georgia, serif;
+  --font-ui-poppins:    'Poppins', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-metric-urban:  'Urbanist', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-inter:         'Inter', system-ui, -apple-system, sans-serif;
+  --font-inter-tight:   'Inter Tight', 'Inter', system-ui, sans-serif;
+
+  --solvane-bg:         #150A05;
+  --solvane-copper:     #C14F09;
+  --solvane-amber:      #3A1A0C;
+  --solvane-cream:      #FBEEE3;
+  --solvane-apricot:    #F1B98A;
+  --solvane-hairline:   rgba(251, 238, 227, 0.22);
+  --solvane-pill:       #F6ECE2;
+  --solvane-pill-ink:   #1D110A;
+
+  --mindora-bg:         #EEF0E4;
+  --mindora-surface:    rgba(255, 255, 252, 0.72);
+  --mindora-ink:        #28311F;
+  --mindora-muted:      #546148;
+  --mindora-cta:        #2C3A22;
+  --mindora-cta-hover:  #1F2A17;
+  --mindora-border:     rgba(40, 49, 31, 0.14);
+
+  --vertex-bg:          #070B14;
+  --vertex-surface:     #0E1525;
+  --vertex-cyan:        #22D3EE;
+  --vertex-border:      rgba(34, 211, 238, 0.22);
+
+  --atrium-bg:          #F7F5F0;
+  --atrium-card:        #FFFFFF;
+  --atrium-ink:         #1C1B18;
+  --atrium-border:      rgba(28, 27, 24, 0.12);
+
+  --church-linen:       #F6F1EA;
+  --church-espresso:    #2E2720;
+  --church-terracotta:  #B66D48;
+  --church-olive:       #4E6247;
+
+  /* ─── Halden Port, Mosaic Glass & TerraElix Tokens ─── */
+  --mosaic-bg:          rgba(255, 255, 255, 0.80);
+  --mosaic-border:      rgba(15, 23, 42, 0.09);
+  --mosaic-shadow:      0 10px 32px rgba(15, 23, 42, 0.06);
+  --halden-bg:          #F4F6F8;
+  --halden-ink:         #0F172A;
+  --halden-border:      rgba(15, 23, 42, 0.11);
+
+  --terraelix-bg:       #F6F5EF;
+  --terraelix-card:     rgba(255, 255, 253, 0.86);
+  --terraelix-ink:      #1C2B22;
+  --terraelix-muted:    #516357;
+  --terraelix-accent:   #2D5A43;
+  --terraelix-border:   rgba(28, 43, 34, 0.13);
 }
 
 /* ─── Dark Mode Overrides ──────────────────────────── */
@@ -71,6 +124,38 @@ html.dark {
   --shadow-card:     0 4px 20px rgba(0,0,0,0.6);
   --shadow-raised:   0 12px 40px rgba(0,0,0,0.7);
   --shadow-floating: 0 30px 80px rgba(0,0,0,0.8);
+
+  --mindora-bg:         #0E140D;
+  --mindora-surface:    rgba(22, 30, 20, 0.78);
+  --mindora-ink:        #E9EFE2;
+  --mindora-muted:      #A7B69B;
+  --mindora-cta:        #3C502E;
+  --mindora-cta-hover:  #4B6439;
+  --mindora-border:     rgba(233, 239, 226, 0.14);
+
+  --atrium-bg:          #0C0C0B;
+  --atrium-card:        #131311;
+  --atrium-ink:         #F2EFE9;
+  --atrium-border:      rgba(242, 239, 233, 0.12);
+
+  --church-linen:       #191613;
+  --church-espresso:    #F4EDE4;
+  --church-terracotta:  #D38964;
+  --church-olive:       #7D9873;
+
+  --mosaic-bg:          rgba(15, 20, 28, 0.78);
+  --mosaic-border:      rgba(148, 163, 184, 0.16);
+  --mosaic-shadow:      0 12px 36px rgba(0, 0, 0, 0.48);
+  --halden-bg:          #0A0E14;
+  --halden-ink:         #F1F5F9;
+  --halden-border:      rgba(148, 163, 184, 0.16);
+
+  --terraelix-bg:       #0D1511;
+  --terraelix-card:     rgba(19, 31, 25, 0.84);
+  --terraelix-ink:      #EAF2EC;
+  --terraelix-muted:    #9CB2A4;
+  --terraelix-accent:   #4F8F6D;
+  --terraelix-border:   rgba(156, 178, 164, 0.18);
 }
 
 /* ─── Global Reset & Typography ─────────────────────── */
@@ -91,13 +176,13 @@ html.dark {
   }
 }
 
-/* ─── LIGHT MODE: Force all page backgrounds to pure white ─── */
-/* Overrides any hardcoded bg-gray-* or bg-white used as page backgrounds */
-html:not(.dark) .min-h-screen,
-html:not(.dark) section,
-html:not(.dark) .bg-white,
-html:not(.dark) [class*="bg-gray-50"],
-html:not(.dark) [class*="bg-gray-100"] {
+/* ─── LIGHT MODE: Force standard page backgrounds to pure white ─── */
+/* Excludes explicitly themed showcase surfaces (.themed-surface / .themed-card) */
+html:not(.dark) .min-h-screen:not(.themed-surface),
+html:not(.dark) section:not(.themed-surface),
+html:not(.dark) .bg-white:not(.themed-card),
+html:not(.dark) [class*="bg-gray-50"]:not(.themed-surface):not(.themed-card),
+html:not(.dark) [class*="bg-gray-100"]:not(.themed-surface):not(.themed-card) {
   background-color: #FFFFFF !important;
   color: #1A1A1A;
 }
@@ -118,13 +203,13 @@ html:not(.dark) footer {
   color: #9CA3AF !important;
 }
 
-/* ─── DARK MODE: Force all page backgrounds to pure black ─── */
-html.dark .min-h-screen,
-html.dark section,
-html.dark [class*="bg-gray-50"],
-html.dark [class*="bg-gray-100"],
-html.dark [class*="bg-gray-900"],
-html.dark [class*="bg-gray-950"] {
+/* ─── DARK MODE: Force standard page backgrounds to pure black ─── */
+html.dark .min-h-screen:not(.themed-surface),
+html.dark section:not(.themed-surface),
+html.dark [class*="bg-gray-50"]:not(.themed-surface):not(.themed-card),
+html.dark [class*="bg-gray-100"]:not(.themed-surface):not(.themed-card),
+html.dark [class*="bg-gray-900"]:not(.themed-surface):not(.themed-card),
+html.dark [class*="bg-gray-950"]:not(.themed-surface):not(.themed-card) {
   background-color: #000000 !important;
 }
 
@@ -143,14 +228,14 @@ html.dark footer {
 }
 
 /* Cards/surfaces in dark mode get near-black, not pitch black */
-html.dark .premium-glass-card,
-html.dark [class*="rounded-3xl"]:not(button):not(a),
-html.dark [class*="rounded-2xl"]:not(button):not(a) {
+html.dark .premium-glass-card:not(.themed-card),
+html.dark [class*="rounded-3xl"]:not(button):not(a):not(.themed-card):not(.themed-surface),
+html.dark [class*="rounded-2xl"]:not(button):not(a):not(.themed-card):not(.themed-surface) {
   background-color: #0A0A0A !important;
 }
 
-/* Hero section gradient override for dark mode */
-html.dark [class*="bg-gradient-to-b"] {
+/* Hero section gradient override for dark mode (skip themed surfaces) */
+html.dark [class*="bg-gradient-to-b"]:not(.themed-surface):not(.themed-card) {
   background: linear-gradient(to bottom, #000000, #000000) !important;
 }
 
@@ -327,4 +412,305 @@ html.dark .gradient-red-soft {
 .btn-gradient-purple { background:linear-gradient(135deg,#7C3AED 0%,#4F46E5 100%); box-shadow:0 4px 16px rgba(124,58,237,0.4); color:#fff; }
 .btn-gradient-teal   { background:linear-gradient(135deg,#10B981 0%,#0891B2 100%); box-shadow:0 4px 16px rgba(16,185,129,0.4); color:#fff; }
 .btn-gradient-gold   { background:linear-gradient(135deg,#F59E0B 0%,#D97706 100%); box-shadow:0 4px 16px rgba(245,158,11,0.4); color:#fff; }
+
+/* ─── Typography Utilities ─────────────────────────────── */
+.font-display-serif { font-family: var(--font-display-serif); }
+.font-ui-poppins    { font-family: var(--font-ui-poppins); }
+.font-metric-urban  { font-family: var(--font-metric-urban); }
+.font-inter-display {
+  font-family: var(--font-inter);
+  letter-spacing: -0.035em;
+}
+.font-inter-tight   { font-family: var(--font-inter-tight); }
+
+/* ─── 0. Solvane DNA-Helix Cell-Science Stage ──────────── */
+.solvane-stage {
+  background-color: var(--solvane-bg);
+  color: var(--solvane-cream);
+  font-family: var(--font-inter);
+  position: relative;
+  isolation: isolate;
+}
+
+.solvane-blend-headline {
+  mix-blend-mode: difference;
+  color: var(--solvane-cream);
+}
+
+.solvane-shade {
+  background: linear-gradient(
+    to top,
+    rgba(21, 10, 5, 0.96) 0%,
+    rgba(21, 10, 5, 0.72) 45%,
+    rgba(21, 10, 5, 0.22) 78%,
+    rgba(21, 10, 5, 0.35) 100%
+  );
+}
+
+.solvane-glass-card {
+  background: rgba(21, 10, 5, 0.56);
+  border: 1px solid var(--solvane-hairline);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.solvane-sq {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--solvane-hairline);
+  background: rgba(251, 238, 227, 0.08);
+  color: var(--solvane-cream);
+  transition: transform 0.22s ease, background-color 0.22s ease;
+}
+.solvane-sq:hover {
+  transform: translate3d(1px, -1px, 0);
+  background: rgba(241, 185, 138, 0.2);
+}
+
+.solvane-cream-pill {
+  background-color: var(--solvane-pill);
+  color: var(--solvane-pill-ink);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+.solvane-cream-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(193, 79, 9, 0.32);
+}
+
+.vertex-bottom-lit-btn {
+  position: relative;
+  overflow: hidden;
+  background-color: #0B1220;
+  color: #E2F8FF;
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.vertex-bottom-lit-btn::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10%;
+  bottom: -6px;
+  height: 14px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.75) 0%, transparent 72%);
+  pointer-events: none;
+}
+.vertex-bottom-lit-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(34, 211, 238, 0.85);
+}
+
+/* ─── Shared Accessibility & Hover Lift ────────────────── */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #2C3A22;
+  outline-offset: 2px;
+}
+
+html.dark a:focus-visible,
+html.dark button:focus-visible,
+html.dark input:focus-visible,
+html.dark select:focus-visible,
+html.dark textarea:focus-visible {
+  outline-color: #22D3EE;
+}
+
+.hover-lift {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+}
+
+/* ─── 1. Mindora Hero Aesthetics ───────────────────────── */
+.mindora-hero-surface {
+  background-color: var(--mindora-bg);
+  color: var(--mindora-ink);
+  font-family: var(--font-ui-poppins);
+}
+
+.mindora-glass-card {
+  background: var(--mindora-surface);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--mindora-border);
+  box-shadow: 0 12px 32px rgba(40, 49, 31, 0.08);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.mindora-glass-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 44px rgba(40, 49, 31, 0.14);
+}
+
+.mindora-moss-cta {
+  background-color: var(--mindora-cta);
+  color: #F6F7F2;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.mindora-moss-cta:hover {
+  background-color: var(--mindora-cta-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(44, 58, 34, 0.24);
+}
+.mindora-moss-cta:active {
+  transform: translateY(0);
+}
+
+/* ─── 2. Vertex Dark/Cyan Precision Showcase ────────────── */
+.vertex-showcase-surface {
+  background: radial-gradient(circle at 18% 15%, rgba(34, 211, 238, 0.12), transparent 45%),
+              radial-gradient(circle at 82% 85%, rgba(16, 185, 129, 0.09), transparent 45%),
+              var(--vertex-bg);
+  color: #F1F5F9;
+  border: 1px solid var(--vertex-border);
+}
+
+.vertex-precision-card {
+  background: var(--vertex-surface);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.vertex-precision-card:hover {
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 10px 30px rgba(6, 182, 212, 0.14);
+}
+
+/* ─── 3. ATRIUM MTL Editorial Archive & Marquee ────────── */
+.atrium-editorial-surface {
+  background-color: var(--atrium-bg);
+  color: var(--atrium-ink);
+  border: 1px solid var(--atrium-border);
+  position: relative;
+}
+
+.atrium-grain {
+  background-image: radial-gradient(rgba(28, 27, 24, 0.07) 0.75px, transparent 0.75px);
+  background-size: 14px 14px;
+}
+
+html.dark .atrium-grain {
+  background-image: radial-gradient(rgba(242, 239, 233, 0.06) 0.75px, transparent 0.75px);
+}
+
+@keyframes atriumMarquee {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.atrium-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: atriumMarquee 32s linear infinite;
+  will-change: transform;
+}
+
+.atrium-marquee-wrapper:hover .atrium-marquee-track,
+.atrium-marquee-wrapper:focus-within .atrium-marquee-track {
+  animation-play-state: paused;
+}
+
+/* ─── 4. Christ Family Church Mobile Companion Mockups ─── */
+.church-mockup-surface {
+  background-color: var(--church-linen);
+  color: var(--church-espresso);
+}
+
+.device-bezel {
+  border-radius: 38px;
+  padding: 10px;
+  background: linear-gradient(145deg, #27231F 0%, #161311 100%);
+  box-shadow: 0 24px 54px rgba(22, 19, 17, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+  max-width: 310px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .device-bezel {
+    max-width: 290px;
+    border-radius: 32px;
+    padding: 8px;
+  }
+}
+
+/* ─── 5. Halden Port + Mosaic Glass Surfaces ───────────── */
+.halden-editorial-header {
+  background-color: var(--halden-bg);
+  color: var(--halden-ink);
+  border: 1px solid var(--halden-border);
+}
+
+.mosaic-glass-card {
+  background: var(--mosaic-bg);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--mosaic-border);
+  box-shadow: var(--mosaic-shadow);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+}
+.mosaic-glass-card:hover {
+  transform: translateY(-2px);
+}
+
+/* ─── 6. TerraElix Pharmacy & Wellness Storefront ──────── */
+.terraelix-stage {
+  background-color: var(--terraelix-bg);
+  color: var(--terraelix-ink);
+  border: 1px solid var(--terraelix-border);
+}
+
+.terraelix-card {
+  background: var(--terraelix-card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--terraelix-border);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.terraelix-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--terraelix-accent);
+  box-shadow: 0 16px 36px rgba(28, 43, 34, 0.12);
+}
+
+.terraelix-pill-cta {
+  background-color: var(--terraelix-accent);
+  color: #FFFFFF;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.terraelix-pill-cta:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+/* ─── Reduced Motion Accessibility Guard ────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .atrium-marquee-track {
+    animation: none !important;
+    transform: none !important;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .hover-lift:hover,
+  .mindora-glass-card:hover,
+  .mindora-moss-cta:hover,
+  .mosaic-glass-card:hover,
+  .terraelix-card:hover,
+  .terraelix-pill-cta:hover {
+    transform: none !important;
+  }
+}
+
 

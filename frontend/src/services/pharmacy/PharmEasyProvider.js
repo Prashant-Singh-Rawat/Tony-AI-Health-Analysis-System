@@ -29,14 +29,14 @@ export class PharmEasyProvider extends PharmacyProvider {
     );
   }
 
-  async getNearbyPharmacies(lat, lon) {
+  async getNearbyPharmacies() {
     await new Promise((r) => setTimeout(r, 420));
     return [
       { id: 'pe-p1', name: 'PharmEasy Hub — Vasant Kunj', distance: 2.3, rating: 4.5, deliveryTime: 120, deliveryFee: 0, isOpen: true, is24Hour: false, emoji: '💜', address: 'Vasant Kunj, New Delhi', providerId: 'pharmeasy' },
     ];
   }
 
-  async placeOrder(items, deliveryAddress) {
+  async placeOrder() {
     await new Promise((r) => setTimeout(r, 900));
     return { orderId: `PE-${Date.now()}`, status: 'confirmed', provider: 'pharmeasy', estimatedTime: 120 };
   }

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Play, Pause, Heart, BookOpen, Mic, FileText, User, ChevronRight, Award, Headphones, SkipForward, SkipBack } from 'lucide-react';
+import { Play, Pause, BookOpen, Mic, User, ChevronRight, Headphones, Moon, Activity, Sparkles } from 'lucide-react';
 import { Card, Button, Badge } from '../components';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import AtriumEditorialBand from '../components/editorial/AtriumEditorialBand';
+import { MobileCompanionShowcase } from '../components/mobile/MobileCompanionMockup';
 
 const BLOG_POSTS = [
   {
@@ -72,14 +74,15 @@ export default function PatientCorner() {
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') || 'blogs';
   const [activeTab, setActiveTab] = useState(initialTab);
-  
+  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
+  if (initialTab !== prevInitialTab) {
+    setPrevInitialTab(initialTab);
+    setActiveTab(initialTab);
+  }
+
   const [playingPodcast, setPlayingPodcast] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playProgress, setPlayProgress] = useState(35);
-
-  useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
 
   const handlePlayPodcast = (podcast) => {
     if (playingPodcast && playingPodcast.id === podcast.id) {
@@ -108,14 +111,13 @@ export default function PatientCorner() {
       transition={{ duration: 0.4 }}
       className="space-y-8"
     >
-      {/* Banner */}
-      <div className="rounded-3xl p-6 md:p-8 bg-gradient-to-r from-slate-900 to-indigo-950 text-white relative overflow-hidden border border-border-subtle">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-brand-primary/10 rounded-full blur-3xl" />
+      {/* Halden Editorial Banner */}
+      <div className="themed-surface halden-editorial-header rounded-3xl p-6 md:p-8 relative overflow-hidden">
         <div className="relative z-10">
           <Badge variant="info">Resource Center</Badge>
-          <h1 className="text-3xl font-extrabold tracking-tight mt-3">Patient Corner & Stories</h1>
-          <p className="text-slate-400 text-xs mt-1 max-w-xl">
-            Stay informed with expert medical blogs, listen to podcasts, read inspiring recovery stories, and discover clinical breakthroughs.
+          <h1 className="font-display-serif text-3xl font-semibold tracking-tight mt-3">Patient Corner &amp; Stories</h1>
+          <p className="opacity-75 text-xs sm:text-sm mt-1 max-w-xl">
+            Stay informed with expert medical blogs, listen to podcasts, read inspiring recovery stories, and preview your daily care companion.
           </p>
         </div>
       </div>
@@ -144,38 +146,62 @@ export default function PatientCorner() {
       </div>
 
       {/* Tab Contents */}
-      <div className="space-y-6">
+      <div className="space-y-8">
         {activeTab === 'blogs' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {BLOG_POSTS.map((blog) => (
-              <Card key={blog.id} className="flex flex-col justify-between overflow-hidden p-0 border border-border-subtle">
-                <div>
-                  <div className="h-44 overflow-hidden relative">
-                    <img src={blog.image} alt={blog.title} className="w-full h-full object-cover" />
-                    <span className="absolute top-3 left-3 bg-brand-primary text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                      {blog.category}
-                    </span>
-                  </div>
-                  <div className="p-5">
-                    <div className="flex items-center justify-between text-[10px] text-text-muted mb-2">
-                      <span>By {blog.author}</span>
-                      <span>• {blog.readTime}</span>
+          <div className="space-y-8">
+            <AtriumEditorialBand
+              eyebrow="PATIENT ARCHIVE · CURATED READINGS"
+              title="Cardiovascular & Preventive Care Journal"
+              subtitle="Editorial briefings authored for clarity—bridging clinical diagnostics, nutrition science, and recovery habits."
+              marqueeItems={[
+                'Arrhythmia Awareness',
+                'Soluble Fiber & Lipids',
+                'Robotic Valve Repair',
+                'Stress & Blood Pressure',
+                'Preventive Cardiology',
+                'Medication Literacy',
+              ]}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+              {BLOG_POSTS.map((blog, idx) => (
+                <Card
+                  key={blog.id}
+                  className={`themed-card atrium-editorial-surface atrium-grain flex flex-col justify-between overflow-hidden p-0 border ${
+                    idx === 1 ? 'md:mt-6' : ''
+                  }`}
+                >
+                  <div>
+                    <div className="h-44 overflow-hidden relative">
+                      <img src={blog.image} alt={blog.title} className="w-full h-full object-cover" />
+                      <span className="absolute top-3 left-3 bg-brand-primary text-white text-[10px] font-metric-urban font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                        {blog.category}
+                      </span>
+                      <span className="absolute top-3 right-3 bg-black/70 text-white text-[10px] font-metric-urban font-extrabold px-2.5 py-0.5 rounded-full">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
                     </div>
-                    <h3 className="text-base font-bold text-text-main leading-tight mb-2 hover:text-brand-primary cursor-pointer transition-colors">
-                      {blog.title}
-                    </h3>
-                    <p className="text-xs text-text-muted leading-relaxed line-clamp-3">
-                      {blog.excerpt}
-                    </p>
+                    <div className="p-5">
+                      <div className="flex items-center justify-between text-[10px] font-metric-urban uppercase tracking-wider opacity-70 mb-2">
+                        <span>By {blog.author}</span>
+                        <span>• {blog.readTime}</span>
+                      </div>
+                      <h3 className="font-display-serif text-lg font-semibold leading-snug mb-2 hover:text-brand-primary cursor-pointer transition-colors">
+                        {blog.title}
+                      </h3>
+                      <p className="text-xs opacity-75 leading-relaxed line-clamp-3">
+                        {blog.excerpt}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="px-5 pb-5 pt-1">
-                  <a href="#" className="text-xs font-bold text-brand-primary hover:underline flex items-center gap-1">
-                    Read Article <ChevronRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </Card>
-            ))}
+                  <div className="px-5 pb-5 pt-2 border-t" style={{ borderColor: 'var(--atrium-border)' }}>
+                    <a href="#/analysis" className="text-xs font-bold text-brand-primary hover:underline flex items-center gap-1">
+                      Explore Related Analysis <ChevronRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </Card>
+              ))}
+            </div>
           </div>
         )}
 
@@ -255,6 +281,50 @@ export default function PatientCorner() {
           </div>
         )}
       </div>
+
+      {/* Mindora Calm Recovery & Heart Balance Band */}
+      <section
+        aria-label="Mindora Calm Recovery Guides"
+        className="themed-surface mindora-hero-surface rounded-3xl p-6 md:p-8 border"
+        style={{ borderColor: 'var(--mindora-border)' }}
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <span className="inline-flex items-center gap-1.5 font-metric-urban text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--mindora-muted)' }}>
+              <Sparkles className="w-3.5 h-3.5" /> Calm Recovery · Illustrative Wellness Guides
+            </span>
+            <h2 className="font-display-serif text-2xl font-semibold mt-1" style={{ color: 'var(--mindora-ink)' }}>
+              Rest, Rhythm &amp; Autonomic Balance
+            </h2>
+          </div>
+          <span className="font-metric-urban text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: 'var(--mindora-muted)' }}>
+            Sample Reference Habits
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="themed-card mindora-glass-card rounded-2xl p-4 flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/70 text-[#3B5230] flex-shrink-0">
+              <Moon className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-display-serif text-base font-semibold" style={{ color: 'var(--mindora-ink)' }}>Restorative Sleep Window</h3>
+              <p className="text-xs" style={{ color: 'var(--mindora-muted)' }}>Consistent 7–9 hr sleep cadence supports blood pressure dipping and metabolic recovery.</p>
+            </div>
+          </div>
+          <div className="themed-card mindora-glass-card rounded-2xl p-4 flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/70 text-[#1B6B60] flex-shrink-0">
+              <Activity className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-display-serif text-base font-semibold" style={{ color: 'var(--mindora-ink)' }}>Mindful HRV &amp; Breathwork</h3>
+              <p className="text-xs" style={{ color: 'var(--mindora-muted)' }}>Slow paced breathing helps shift autonomic tone toward calm parasympathetic balance.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Christ Family Church-inspired Mobile Companion Showcase */}
+      <MobileCompanionShowcase />
     </motion.div>
   );
 }

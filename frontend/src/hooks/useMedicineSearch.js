@@ -25,7 +25,7 @@ export function useMedicineSearch() {
       const data = await searchAllProviders(q.trim());
       setSuggestions(data.slice(0, 6));
       setResults(data);
-    } catch (err) {
+    } catch {
       setError('Search failed. Please try again.');
     } finally {
       setLoading(false);

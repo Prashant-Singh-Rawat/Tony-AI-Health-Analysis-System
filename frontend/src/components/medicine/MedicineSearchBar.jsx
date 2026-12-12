@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Search, X, Pill, AlertCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Search, X, Pill } from 'lucide-react';
 
 export default function MedicineSearchBar({ searchHook, onSelectSuggestion }) {
   const { query, setQuery, suggestions, loading, clearSearch } = searchHook;

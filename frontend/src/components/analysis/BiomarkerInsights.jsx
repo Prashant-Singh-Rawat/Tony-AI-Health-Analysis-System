@@ -1,5 +1,4 @@
-import React from 'react';
-import { Lightbulb, ArrowRight, HelpCircle } from 'lucide-react';
+import { Lightbulb, ArrowRight } from 'lucide-react';
 
 export default function BiomarkerInsights({ parameters = [] }) {
   const isAbnormal = (status = '') => {
@@ -7,7 +6,7 @@ export default function BiomarkerInsights({ parameters = [] }) {
     return s && s !== 'normal' && s !== 'stable';
   };
 
-  const getInsightText = (name = '', status = '', value = '') => {
+  const getInsightText = (name = '', status = '') => {
     const lowerName = name.toLowerCase();
     const isHigh = status.toLowerCase().includes('high');
     const isLow = status.toLowerCase().includes('low');
@@ -70,7 +69,7 @@ export default function BiomarkerInsights({ parameters = [] }) {
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {abnormalParams.map((param, idx) => {
-          const insight = getInsightText(param.name, param.status || 'abnormal', param.value);
+          const insight = getInsightText(param.name, param.status || 'abnormal');
           return (
             <div
               key={idx}
@@ -88,7 +87,7 @@ export default function BiomarkerInsights({ parameters = [] }) {
                 </div>
                 <h4 className="font-extrabold text-text-main text-sm mb-1">{param.name}</h4>
                 <div className="text-xs font-semibold text-text-muted mb-3">
-                  Measured: <span className="text-text-main font-bold">{param.value} {param.unit}</span> | Range: {param.reference_interval || 'N/A'}
+                  Measured: <span className="text-text-main font-bold">{param.value} {param.unit}</span> | Range: {param.reference_range || param.reference_interval || 'N/A'}
                 </div>
                 <p className="text-xs text-text-muted leading-relaxed">{insight.desc}</p>
               </div>

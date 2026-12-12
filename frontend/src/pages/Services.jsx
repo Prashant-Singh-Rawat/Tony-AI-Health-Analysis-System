@@ -9,7 +9,8 @@ import {
   CreditCard,
   Dumbbell,
   Info,
-  MapPin, Navigation,
+  MapPin,
+  Navigation,
   Phone,
   Pill,
   Search,
@@ -21,8 +22,10 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AuthModal from '../components/AuthModal';
-import { useFormValidation } from "../hooks/useFormValidation";
+import { useFormValidation } from '../hooks/useFormValidation';
 import { validateBooking } from '../utils/validations/bookingValidation';
+import SolvaneBioHelixShowcase from '../components/showcase/SolvaneBioHelixShowcase';
+import VertexShowcase from '../components/showcase/VertexShowcase';
 
 // ─── Indian Rupee diagnostic packages (INR, not USD) ────────────────────────
 const CHECKUP_PACKAGES = [
@@ -503,31 +506,57 @@ export default function Services() {
     );
   }, []);
 
-  // Auto-request on first load
+  // Auto-request on first load via async microtask
   useEffect(() => {
-    requestLocation();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) requestLocation();
+    });
+    return () => { active = false; };
   }, [requestLocation]);
 
   // Fetch nearby gyms
   useEffect(() => {
     if (geoState.status !== 'granted' || !geoState.lat) return;
-    setLoadingGyms(true);
+    let active = true;
     const q = buildQuery(geoState.lat, geoState.lon, ['fitness_centre', 'sports_centre', 'gym']);
-    queryOverpass(q)
-      .then((d) => setGyms(parseElements(d.elements || [], geoState.lat, geoState.lon)))
-      .catch(() => setGyms([]))
-      .finally(() => setLoadingGyms(false));
+    Promise.resolve()
+      .then(() => {
+        if (active) setLoadingGyms(true);
+        return queryOverpass(q);
+      })
+      .then((d) => {
+        if (active) setGyms(parseElements(d.elements || [], geoState.lat, geoState.lon));
+      })
+      .catch(() => {
+        if (active) setGyms([]);
+      })
+      .finally(() => {
+        if (active) setLoadingGyms(false);
+      });
+    return () => { active = false; };
   }, [geoState.lat, geoState.lon, geoState.status]);
 
   // Fetch nearby pharmacies
   useEffect(() => {
     if (geoState.status !== 'granted' || !geoState.lat) return;
-    setLoadingPharmacies(true);
+    let active = true;
     const q = buildQuery(geoState.lat, geoState.lon, ['pharmacy']);
-    queryOverpass(q)
-      .then((d) => setPharmacies(parseElements(d.elements || [], geoState.lat, geoState.lon)))
-      .catch(() => setPharmacies([]))
-      .finally(() => setLoadingPharmacies(false));
+    Promise.resolve()
+      .then(() => {
+        if (active) setLoadingPharmacies(true);
+        return queryOverpass(q);
+      })
+      .then((d) => {
+        if (active) setPharmacies(parseElements(d.elements || [], geoState.lat, geoState.lon));
+      })
+      .catch(() => {
+        if (active) setPharmacies([]);
+      })
+      .finally(() => {
+        if (active) setLoadingPharmacies(false);
+      });
+    return () => { active = false; };
   }, [geoState.lat, geoState.lon, geoState.status]);
 
   const filteredTests = DIAGNOSTIC_TESTS.filter(
@@ -584,6 +613,11 @@ export default function Services() {
       </div>
 
       <div className="container mx-auto px-6 mt-8">
+        {/* ── Solvane DNA-Helix Bio-Intelligence Centerpiece ────────── */}
+        <SolvaneBioHelixShowcase compact />
+
+        {/* ── Vertex Platform Capability & Care Tier Showcase ─────────── */}
+        <VertexShowcase onSelectTab={(tabId) => setActiveTab(tabId)} />
 
         {/* ── TAB: Near Me ──────────────────────────────────────────────── */}
         {activeTab === 'nearby' && (

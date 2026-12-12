@@ -21,7 +21,7 @@ export class PharmacyProvider {
    * @param {string} query
    * @returns {Promise<Medicine[]>}
    */
-  async searchMedicines(query) {
+  async searchMedicines() {
     throw new Error('searchMedicines() must be implemented');
   }
 
@@ -31,7 +31,7 @@ export class PharmacyProvider {
    * @param {number} lon
    * @returns {Promise<Pharmacy[]>}
    */
-  async getNearbyPharmacies(lat, lon) {
+  async getNearbyPharmacies() {
     throw new Error('getNearbyPharmacies() must be implemented');
   }
 
@@ -41,7 +41,7 @@ export class PharmacyProvider {
    * @param {Address} deliveryAddress
    * @returns {Promise<Order>}
    */
-  async placeOrder(items, deliveryAddress) {
+  async placeOrder() {
     throw new Error('placeOrder() must be implemented');
   }
 
@@ -50,7 +50,7 @@ export class PharmacyProvider {
    * @param {string} orderId
    * @returns {Promise<OrderStatus>}
    */
-  async trackOrder(orderId) {
+  async trackOrder() {
     throw new Error('trackOrder() must be implemented');
   }
 }

@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import { Card, Button, Badge } from '../components';
+import { Card, Button } from '../components';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  MessageSquare, Send, Paperclip, Mic, Copy, Share2, Download,
-  Sparkles, Bot, User, Check, AlertCircle, RefreshCw, Star
+  Send, Paperclip, Mic, Copy, Share2,
+  Sparkles, Bot, User, Check, AlertCircle, Star
 } from 'lucide-react';
+import { ChatMobileCompanionCard } from '../components/mobile/MobileCompanionMockup';
 
 export default function Chat() {
   const [messages, setMessages] = useState([
@@ -20,6 +21,7 @@ export default function Chat() {
   const [agent, setAgent] = useState('general');
   const [copiedId, setCopiedId] = useState(null);
   const messagesEndRef = useRef(null);
+  const nextMsgIdRef = useRef(2);
 
   const agents = [
     { id: 'general', name: 'General Health Agent', desc: 'Symptom checker & general health advice' },
@@ -46,8 +48,10 @@ export default function Chat() {
     if (!messageText.trim()) return;
 
     // Add user message
+    const userMsgId = nextMsgIdRef.current++;
+    const botMsgId = nextMsgIdRef.current++;
     const userMsg = {
-      id: Date.now(),
+      id: userMsgId,
       sender: 'user',
       text: messageText,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -61,7 +65,7 @@ export default function Chat() {
     setTimeout(() => {
       setIsTyping(false);
       const botMsg = {
-        id: Date.now() + 1,
+        id: botMsgId,
         sender: 'assistant',
         text: `Here is some information regarding **"${messageText}"**:\n\n*   **Guidance:** Make sure to consult with a licensed professional.\n*   **Next Steps:** You can upload your PDF report in the **Health Analysis** tab to cross-reference real metrics.\n*   **Disclaimer:** AI results are educational resources, not official diagnoses.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -81,10 +85,10 @@ export default function Chat() {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="h-[calc(100vh-120px)] flex flex-col md:flex-row gap-6"
+      className="min-h-[620px] lg:h-[calc(100vh-120px)] flex flex-col lg:flex-row gap-6"
     >
       {/* Left Chat Window */}
-      <div className="flex-1 flex flex-col bg-bg-surface border border-border-subtle rounded-3xl overflow-hidden shadow-xl">
+      <div className="flex-1 flex flex-col themed-card mosaic-glass-card rounded-3xl overflow-hidden">
         {/* Header/Agent Selector */}
         <div className="p-4 border-b border-border-subtle bg-bg-surface-hover/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div className="flex items-center gap-3">
@@ -225,8 +229,8 @@ export default function Chat() {
         </div>
       </div>
 
-      {/* Right Sidebar - Agent Metadata & Clinical Reminders */}
-      <div className="w-full md:w-64 space-y-6">
+      {/* Right Sidebar - Agent Metadata, Mobile Companion & Clinical Reminders */}
+      <div className="w-full lg:w-80 space-y-5 lg:overflow-y-auto pr-0.5">
         <Card className="bg-gradient-to-br from-indigo-500/5 to-purple-500/5">
           <h4 className="text-sm font-extrabold text-text-main flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-brand-primary" /> Copilot Agent Info
@@ -238,6 +242,12 @@ export default function Chat() {
             {agents.find(a => a.id === agent)?.desc}
           </div>
         </Card>
+
+        <ChatMobileCompanionCard
+          agentName={agents.find(a => a.id === agent)?.name || 'Tony AI'}
+          prompts={suggestions}
+          onSelectPrompt={(prompt) => handleSend(prompt)}
+        />
 
         <Card>
           <h4 className="text-xs font-bold text-text-main uppercase tracking-wider mb-3">Suggested Checks</h4>

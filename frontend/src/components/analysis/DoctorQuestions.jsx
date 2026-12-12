@@ -1,20 +1,19 @@
-import React from 'react';
 import { HelpCircle, MessageSquarePlus } from 'lucide-react';
 
-export default function DoctorQuestions({ parameters = [], diseaseType = 'General Health' }) {
+export default function DoctorQuestions({ parameters = [] }) {
   const isAbnormal = (status = '') => {
     const s = status.toLowerCase();
     return s && s !== 'normal' && s !== 'stable';
   };
 
-  const getQuestions = (parameters, diseaseType) => {
+  const getQuestions = (paramsList) => {
     const questions = [
       'Which specific abnormal value in this report needs the most urgent attention?',
       'Do you recommend repeating these tests after a few weeks of lifestyle modifications?',
       'Are there any additional diagnostic tests I should undergo based on these findings?'
     ];
 
-    const abnormalParams = parameters.filter((p) => isAbnormal(p.status));
+    const abnormalParams = paramsList.filter((p) => isAbnormal(p.status));
     if (abnormalParams.length > 0) {
       const topMarkers = abnormalParams.slice(0, 2).map(p => p.name);
       questions.push(`Is my ${topMarkers.join(' / ')} level concerning for my age and health history?`);
@@ -27,7 +26,7 @@ export default function DoctorQuestions({ parameters = [], diseaseType = 'Genera
     return questions;
   };
 
-  const qs = getQuestions(parameters, diseaseType);
+  const qs = getQuestions(parameters);
 
   return (
     <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 space-y-4">

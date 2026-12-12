@@ -5,10 +5,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { Card, StatCard, Badge, Button } from '../components';
 import { motion } from 'framer-motion';
 import {
-  FileText, TrendingUp, AlertCircle, Heart, Activity,
-  Thermometer, Clock, Calendar, CheckCircle2, ChevronRight,
-  ArrowRight, Sparkles, Plus, Star
+  FileText, Heart, Activity,
+  Thermometer, Calendar, CheckCircle2,
+  ArrowRight, Sparkles, Plus
 } from 'lucide-react';
+import AtriumEditorialBand from '../components/editorial/AtriumEditorialBand';
 import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ResponsiveContainer, Tooltip
@@ -67,6 +68,9 @@ export default function Dashboard() {
   // Calculate dynamic health score based on newest report risk score
   const newestReport = reports[0];
   const healthScore = newestReport ? Math.max(10, 100 - newestReport.risk_score) : 85;
+  const archiveMarqueeItems = reports.length > 0
+    ? reports.slice(0, 6).map((r, idx) => `0${idx + 1} · ${r.disease_type || 'Medical Report'} (${r.overall_status || 'Reviewed'})`)
+    : undefined;
 
   return (
     <motion.div
@@ -75,21 +79,20 @@ export default function Dashboard() {
       transition={{ duration: 0.4 }}
       className="space-y-8"
     >
-      {/* Welcome Banner */}
-      <div className="relative rounded-3xl p-6 md:p-8 bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 text-white overflow-hidden shadow-xl shadow-indigo-500/10">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
+      {/* Halden Editorial Welcome Banner */}
+      <div className="themed-surface halden-editorial-header relative rounded-2xl p-6 md:p-8 overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <span className="inline-flex items-center gap-1 text-xs font-bold bg-white/20 px-3 py-1 rounded-full backdrop-blur-sm mb-3">
-              <Sparkles className="w-3.5 h-3.5" /> Premium AI Health Account
+            <span className="inline-flex items-center gap-1.5 font-metric-urban text-[11px] font-bold uppercase tracking-[0.16em] bg-indigo-500/10 text-indigo-600 dark:text-cyan-300 border border-indigo-500/20 px-3 py-1 rounded-full mb-3">
+              <Sparkles className="w-3.5 h-3.5" /> Clinical Health Workspace
             </span>
-            <h1 className="text-3xl font-extrabold tracking-tight">Welcome back, {user.name}!</h1>
-            <p className="text-white/80 text-sm mt-1 max-w-xl">
-              Your real-time vitals and parsed diagnostics are up to date. Explore your latest personalized AI suggestions.
+            <h1 className="font-display-serif text-3xl font-semibold tracking-tight">Welcome back, {user.name}!</h1>
+            <p className="opacity-75 text-sm mt-1 max-w-xl">
+              Your parsed diagnostics, risk trajectory, and personalized care actions—organized in one place.
             </p>
           </div>
           <Link to="/analysis">
-            <Button variant="glass" className="bg-white/10 text-white hover:bg-white/20 border-white/10 px-5 py-2.5 rounded-xl font-bold flex items-center gap-2">
+            <Button variant="primary" className="px-5 py-2.5 rounded-xl font-bold flex items-center gap-2">
               <Plus className="w-5 h-5" /> New Health Report
             </Button>
           </Link>
@@ -124,37 +127,47 @@ export default function Dashboard() {
           {/* Main Column */}
           <div className="lg:col-span-2 space-y-8">
             
-            {/* Vitals Summary Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StatCard
-                title="Heart Rate"
-                value="72 bpm"
-                icon={Heart}
-                trend="Normal"
-                trendType="up"
-                description="from last scan"
-              />
-              <StatCard
-                title="Blood Pressure"
-                value="128/82"
-                icon={Activity}
-                trend="Elevated"
-                trendType="down"
-                description="systolic check required"
-              />
-              <StatCard
-                title="Body Mass Index"
-                value="22.4"
-                icon={Thermometer}
-                trend="Healthy"
-                trendType="up"
-                description="within optimal range"
-              />
+            {/* Vitals Summary Grid (Illustrative baseline tiles) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="font-metric-urban text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">
+                  Wellness Reference Tiles
+                </span>
+                <span className="text-[10px] font-semibold text-text-muted">
+                  Illustrative Baseline Preview
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <StatCard
+                  title="Heart Rate (Sample)"
+                  value="72 bpm"
+                  icon={Heart}
+                  trend="Reference"
+                  trendType="up"
+                  description="illustrative resting baseline"
+                />
+                <StatCard
+                  title="Blood Pressure (Sample)"
+                  value="120/80"
+                  icon={Activity}
+                  trend="Reference"
+                  trendType="up"
+                  description="illustrative normal range"
+                />
+                <StatCard
+                  title="Latest Report Index"
+                  value={newestReport ? `${Math.round(newestReport.risk_score ?? 0)}/100` : '—'}
+                  icon={Thermometer}
+                  trend={newestReport?.overall_status || 'Pending'}
+                  trendType={newestReport && newestReport.risk_score < 40 ? 'up' : 'down'}
+                  description="from newest parsed PDF"
+                />
+              </div>
             </div>
 
-            {/* AI Health Score Circular Gauge & Radar */}
+            {/* AI Health Score Circular Gauge & Radar (Mosaic Glass Bento) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="flex flex-col justify-between">
+              <Card className="themed-card mosaic-glass-card flex flex-col justify-between">
                 <div>
                   <h3 className="text-lg font-bold text-text-main mb-1">AI Health Score</h3>
                   <p className="text-xs text-text-muted">Calculated composite based on your recent blood parameters</p>
@@ -188,7 +201,7 @@ export default function Dashboard() {
               </Card>
 
               {/* Health Risk Radar */}
-              <Card>
+              <Card className="themed-card mosaic-glass-card">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-sm font-bold text-text-main">Risk Assessment Radar</h3>
                   <Badge variant="info">Composite View</Badge>
@@ -207,12 +220,23 @@ export default function Dashboard() {
               </Card>
             </div>
 
+            {/* ATRIUM MTL Longitudinal Archive Feed */}
+            <AtriumEditorialBand
+              eyebrow="LONGITUDINAL ARCHIVE · REPORT TIMELINE"
+              title="Your Parsed Medical Record Index"
+              subtitle="Sequential clinical snapshots ordered newest first. Select any entry to inspect extracted parameters and AI care guidance."
+              marqueeItems={archiveMarqueeItems}
+            />
+
             {/* AI Analysis Reports (linked to detail page) */}
-            <Card>
-              <div className="flex justify-between items-center mb-6">
+            <Card className="themed-card atrium-editorial-surface atrium-grain">
+              <div className="flex justify-between items-center mb-6 pb-4 border-b" style={{ borderColor: 'var(--atrium-border)' }}>
                 <div>
-                  <h3 className="text-lg font-bold text-text-main">AI Analysis History</h3>
-                  <p className="text-xs text-text-muted">Parsed medical files and predictive analysis summaries</p>
+                  <p className="font-metric-urban text-[10px] font-bold uppercase tracking-[0.18em] opacity-65 mb-1">
+                    INDEXED RECORDS ({reports.length})
+                  </p>
+                  <h3 className="font-display-serif text-xl font-semibold">AI Analysis History</h3>
+                  <p className="text-xs opacity-75">Parsed medical files and predictive analysis summaries</p>
                 </div>
                 <Link to="/analysis">
                   <Button variant="secondary" size="sm" className="flex items-center gap-1">
@@ -221,29 +245,37 @@ export default function Dashboard() {
                 </Link>
               </div>
 
-              <div className="space-y-4">
-                {reports.map((report) => (
+              <div className="space-y-3">
+                {reports.map((report, idx) => (
                   <div
                     key={report.id}
                     onClick={() => navigate(`/report/${report.id}`)}
-                    className="flex items-center justify-between p-4 rounded-xl border border-border-subtle hover:border-brand-primary/30 hover:bg-bg-surface-hover/30 transition-all duration-200 cursor-pointer group"
+                    className="themed-card flex items-center justify-between p-4 rounded-xl border transition-all duration-200 cursor-pointer group hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor: 'var(--atrium-card)',
+                      borderColor: 'var(--atrium-border)',
+                    }}
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-brand-primary/10 flex items-center justify-center text-brand-primary">
-                        <FileText className="w-6 h-6" />
+                    <div className="flex items-center gap-4 min-w-0">
+                      <span className="font-metric-urban text-xs font-extrabold opacity-50 w-6 flex-shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="w-10 h-10 rounded-xl bg-brand-primary/10 flex items-center justify-center text-brand-primary flex-shrink-0">
+                        <FileText className="w-5 h-5" />
                       </div>
-                      <div>
-                        <h4 className="font-bold text-text-main group-hover:text-brand-primary transition-colors">
+                      <div className="min-w-0">
+                        <h4 className="font-display-serif font-semibold text-base group-hover:text-brand-primary transition-colors truncate">
                           {report.patient_name || report.disease_type || 'Medical Report'}
                         </h4>
-                        <p className="text-xs text-text-muted">
+                        <p className="text-xs opacity-70 truncate">
+                          {report.disease_type ? `${report.disease_type} · ` : ''}
                           {report.patient_age ? `Age: ${report.patient_age} · ` : ''}
                           {new Date(report.timestamp).toLocaleDateString()}
                         </p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-lg font-black text-text-main">{report.risk_score?.toFixed(0)}% <span className="text-xs font-semibold text-text-muted">Risk</span></div>
+                    <div className="text-right flex-shrink-0 ml-3">
+                      <div className="font-metric-urban text-lg font-black">{report.risk_score?.toFixed(0)}% <span className="text-xs font-semibold opacity-65">Risk</span></div>
                       <div className="mt-1">
                         <Badge variant={report.overall_status === 'Improving' ? 'success' : report.overall_status === 'High Risk' ? 'danger' : 'warning'}>
                           {report.overall_status}

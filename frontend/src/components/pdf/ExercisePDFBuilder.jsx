@@ -1,4 +1,3 @@
-import React from 'react';
 import { Heart, Activity, Dumbbell, Shield, Check, Flame, Clock } from 'lucide-react';
 
 export default function ExercisePDFBuilder({ plan, patientName, reportDate }) {

@@ -29,14 +29,14 @@ export class AmazonPharmacyProvider extends PharmacyProvider {
     );
   }
 
-  async getNearbyPharmacies(lat, lon) {
+  async getNearbyPharmacies() {
     await new Promise((r) => setTimeout(r, 390));
     return [
       { id: 'amz-p1', name: 'Amazon Pharmacy Fulfillment — Gurgaon', distance: 5.2, rating: 4.6, deliveryTime: 240, deliveryFee: 0, isOpen: true, is24Hour: true, emoji: '📦', address: 'Gurgaon, Haryana', providerId: 'amazon_pharmacy' },
     ];
   }
 
-  async placeOrder(items, deliveryAddress) {
+  async placeOrder() {
     await new Promise((r) => setTimeout(r, 650));
     return { orderId: `AMZ-${Date.now()}`, status: 'confirmed', provider: 'amazon_pharmacy', estimatedTime: 240 };
   }

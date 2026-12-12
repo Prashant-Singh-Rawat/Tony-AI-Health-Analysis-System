@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Eye, EyeOff, Lock, Mail, Sparkles, User, X } from 'lucide-react';
-import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import apiService from '../services/api';
 
 export default function AuthModal({ isOpen, onClose }) {
   const { login } = useAuth();
@@ -11,18 +12,22 @@ export default function AuthModal({ isOpen, onClose }) {
   const [name, setName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
     try {
-      // Direct integration wrapper with existing AuthContext
-      await login(email, password, isSignUp ? name : undefined);
+      const userData = isSignUp
+        ? await apiService.register(name, email, password)
+        : await apiService.login(email, password);
+      login(userData);
       onClose();
-    } catch {
-      // Gracefully reset loader
+    } catch (err) {
+      setError(err.friendlyMessage || err.response?.data?.detail || 'Authentication failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -65,6 +70,11 @@ export default function AuthModal({ isOpen, onClose }) {
           </div>
 
           {/* Form */}
+          {error && (
+            <div className="mb-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-4 py-2.5 text-xs font-semibold text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignUp && (
               <div>

@@ -29,7 +29,7 @@ export class Tata1mgProvider extends PharmacyProvider {
     );
   }
 
-  async getNearbyPharmacies(lat, lon) {
+  async getNearbyPharmacies() {
     await new Promise((r) => setTimeout(r, 380));
     return [
       { id: '1mg-p1', name: '1mg Partner Pharmacy — Rohini', distance: 1.5, rating: 4.7, deliveryTime: 60, deliveryFee: 0, isOpen: true, is24Hour: false, emoji: '🔴', address: 'Rohini, New Delhi', providerId: 'tata1mg' },
@@ -37,7 +37,7 @@ export class Tata1mgProvider extends PharmacyProvider {
     ];
   }
 
-  async placeOrder(items, deliveryAddress) {
+  async placeOrder() {
     await new Promise((r) => setTimeout(r, 750));
     return { orderId: `1MG-${Date.now()}`, status: 'confirmed', provider: 'tata1mg', estimatedTime: 60 };
   }

@@ -1,12 +1,11 @@
-import { useState, useEffect } from 'react';
-import { Search, Bell, User, ChevronDown, Command } from 'lucide-react';
+import { useState } from 'react';
+import { Bell, ChevronDown, Command } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
+import ThemeToggle from '../components/ThemeToggle';
 import { useLocation } from 'react-router-dom';
 
 export default function TopNav({ onCommandOpen }) {
   const { user } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -36,6 +35,8 @@ export default function TopNav({ onCommandOpen }) {
           <span>Search</span>
           <kbd className="bg-bg-surface px-1 py-0.5 rounded border border-border-subtle">Ctrl+K</kbd>
         </button>
+
+        <ThemeToggle />
 
         {/* Notifications */}
         <button className="relative p-2 hover:bg-bg-surface-hover rounded-xl text-text-muted hover:text-text-main transition-colors">

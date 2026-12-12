@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Play, Pause, Square, MapPin, Activity, Flame, Clock, Navigation, AlertCircle, Dumbbell } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { WorkoutMobileCompanionCard } from '../components/mobile/MobileCompanionMockup';
 
 // Helper: Haversine formula to calculate distance between two coordinates in kilometers
 function haversineDistance(lat1, lon1, lat2, lon2) {
@@ -27,7 +28,11 @@ export default function WorkoutTracker() {
   
   // GPS Status
   const [gpsActive, setGpsActive] = useState(false);
-  const [gpsError, setGpsError] = useState('');
+  const [gpsError, setGpsError] = useState(() =>
+    typeof navigator !== 'undefined' && !navigator.geolocation
+      ? 'Geolocation is not supported by your device.'
+      : ''
+  );
 
   // Refs for intervals and watch ID
   const timerRef = useRef(null);
@@ -99,8 +104,7 @@ export default function WorkoutTracker() {
 
   // Initialize GPS Watch
   useEffect(() => {
-    if (!navigator.geolocation) {
-      setGpsError('Geolocation is not supported by your device.');
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
       return;
     }
 
@@ -140,7 +144,7 @@ export default function WorkoutTracker() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-gray-50/50 p-4 md:p-8 flex flex-col items-center">
+    <div className="min-h-[calc(100vh-80px)] bg-bg-base p-4 md:p-8 flex flex-col items-center">
       
       {/* Header */}
       <div className="w-full max-w-4xl mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -149,19 +153,19 @@ export default function WorkoutTracker() {
             <div className="w-10 h-10 bg-brand-primary/10 rounded-xl flex items-center justify-center">
               <Navigation className="w-5 h-5 text-brand-primary" />
             </div>
-            <h1 className="text-3xl font-black tracking-tight text-gray-900">Live Tracker</h1>
+            <h1 className="font-display-serif text-3xl font-semibold tracking-tight text-text-main">Live Workout Tracker</h1>
           </div>
-          <p className="text-gray-500 font-medium md:ml-12">Track your real-time GPS workout metrics.</p>
+          <p className="text-text-muted font-medium md:ml-12 text-sm">Track your real-time GPS workout metrics.</p>
         </div>
 
         {/* Status Pills */}
         <div className="flex items-center gap-3">
-          <div className="bg-white border border-gray-200 shadow-sm rounded-xl px-4 py-2 flex items-center gap-2">
+          <div className="themed-card mosaic-glass-card rounded-xl px-4 py-2 flex items-center gap-2">
             <select 
               value={workoutType}
               onChange={(e) => setWorkoutType(e.target.value)}
               disabled={status !== 'idle'}
-              className="bg-transparent text-sm font-bold text-gray-700 outline-none cursor-pointer"
+              className="bg-transparent text-sm font-bold text-text-main outline-none cursor-pointer"
             >
               <option value="running">Running</option>
               <option value="cycling">Cycling</option>
@@ -205,40 +209,40 @@ export default function WorkoutTracker() {
         </motion.div>
 
         {/* Distance Card */}
-        <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-xl shadow-gray-200/50 flex flex-col justify-between min-h-[220px]">
-          <div className="flex items-center gap-2 text-gray-500 font-bold tracking-widest text-xs uppercase mb-2">
+        <div className="themed-card mosaic-glass-card rounded-3xl p-6 flex flex-col justify-between min-h-[220px]">
+          <div className="flex items-center gap-2 text-text-muted font-bold tracking-widest text-xs uppercase mb-2">
             <MapPin className="w-4 h-4 text-indigo-500" /> Distance
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-5xl font-black text-gray-900 tracking-tighter tabular-nums">{distance.toFixed(2)}</span>
-            <span className="text-lg font-bold text-gray-400">km</span>
+            <span className="font-metric-urban text-5xl font-black text-text-main tracking-tighter tabular-nums">{distance.toFixed(2)}</span>
+            <span className="text-lg font-bold text-text-muted">km</span>
           </div>
         </div>
 
         {/* Pace Card */}
-        <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-xl shadow-gray-200/50 flex flex-col justify-between min-h-[220px]">
-          <div className="flex items-center gap-2 text-gray-500 font-bold tracking-widest text-xs uppercase mb-2">
+        <div className="themed-card mosaic-glass-card rounded-3xl p-6 flex flex-col justify-between min-h-[220px]">
+          <div className="flex items-center gap-2 text-text-muted font-bold tracking-widest text-xs uppercase mb-2">
             <Activity className="w-4 h-4 text-emerald-500" /> Avg Pace
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-5xl font-black text-gray-900 tracking-tighter tabular-nums">{getPace()}</span>
-            <span className="text-lg font-bold text-gray-400">/km</span>
+            <span className="font-metric-urban text-5xl font-black text-text-main tracking-tighter tabular-nums">{getPace()}</span>
+            <span className="text-lg font-bold text-text-muted">/km</span>
           </div>
         </div>
 
         {/* Calories (Bottom Left) */}
-        <div className="lg:col-span-2 bg-gradient-to-br from-orange-50 to-rose-50 border border-orange-100 rounded-3xl p-6 shadow-xl shadow-orange-100 flex flex-col justify-between min-h-[220px]">
-          <div className="flex items-center gap-2 text-orange-600 font-bold tracking-widest text-xs uppercase mb-2">
+        <div className="lg:col-span-2 themed-card mosaic-glass-card rounded-3xl p-6 border-orange-500/25 flex flex-col justify-between min-h-[220px]">
+          <div className="flex items-center gap-2 text-orange-600 dark:text-orange-400 font-bold tracking-widest text-xs uppercase mb-2">
             <Flame className="w-4 h-4" /> Est. Calories Burned
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-5xl font-black text-orange-600 tracking-tighter tabular-nums">{Math.floor(calories)}</span>
+            <span className="font-metric-urban text-5xl font-black text-orange-600 dark:text-orange-400 tracking-tighter tabular-nums">{Math.floor(calories)}</span>
             <span className="text-lg font-bold text-orange-400">kcal</span>
           </div>
         </div>
 
         {/* Radar Graphic Placeholder */}
-        <div className="lg:col-span-2 bg-white border border-gray-100 rounded-3xl p-6 shadow-xl shadow-gray-200/50 flex items-center justify-center relative overflow-hidden min-h-[220px]">
+        <div className="lg:col-span-2 themed-card mosaic-glass-card rounded-3xl p-6 flex items-center justify-center relative overflow-hidden min-h-[220px]">
           <div className="absolute inset-0 grid place-items-center opacity-10 pointer-events-none">
             <div className="w-full h-full" style={{ backgroundImage: 'radial-gradient(#000 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
           </div>
@@ -319,6 +323,30 @@ export default function WorkoutTracker() {
           </div>
         )}
 
+      </div>
+
+      {/* Live Mobile Companion Frame synced to active workout metrics */}
+      <div className="w-full max-w-4xl mt-12 pt-8 border-t border-border-subtle flex flex-col min-[901px]:flex-row items-center justify-between gap-8">
+        <div className="space-y-2 max-w-md text-center min-[901px]:text-left">
+          <span className="font-metric-urban text-[10px] font-extrabold uppercase tracking-[0.18em] text-text-muted">
+            COMPANION PREVIEW · LIVE SYNC
+          </span>
+          <h2 className="font-display-serif text-2xl font-semibold text-text-main">
+            Pocket Stride &amp; Habit Companion
+          </h2>
+          <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
+            Mirrors your active GPS duration, distance, and pace inside a warm, low-glare mobile companion frame designed for outdoor workouts.
+          </p>
+        </div>
+        <div className="w-full max-w-xs">
+          <WorkoutMobileCompanionCard
+            status={status}
+            workoutType={workoutType}
+            formattedTime={formatTime(time)}
+            distanceKm={distance.toFixed(2)}
+            pace={getPace()}
+          />
+        </div>
       </div>
 
     </div>

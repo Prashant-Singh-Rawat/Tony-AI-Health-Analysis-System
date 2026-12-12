@@ -1,4 +1,3 @@
-import React from 'react';
 import { Apple, Droplets, Info, Star, CheckCircle, Heart } from 'lucide-react';
 
 export default function NutritionPDFBuilder({ plan, patientName, reportDate }) {

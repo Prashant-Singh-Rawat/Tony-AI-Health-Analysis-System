@@ -25,6 +25,9 @@ export const getFriendlyErrorMessage = (error) => {
   const status = error.response.status;
   const detail = error.response.data?.detail;
 
+  if (status === 401 || (status === 403 && detail === 'Not authenticated')) {
+    return 'Your session has expired or is missing credentials. Please sign in again.';
+  }
   if (status === 429) {
     return 'AI analysis quota exceeded. Please wait a minute and try again.';
   }
@@ -60,8 +63,9 @@ api.interceptors.response.use(
       }
     }
 
-    // Auto-logout on 401
-    if (status === 401) {
+    // Auto-logout on 401 or missing-bearer 403 ("Not authenticated")
+    const detail = error.response?.data?.detail;
+    if (status === 401 || (status === 403 && detail === 'Not authenticated')) {
       localStorage.removeItem('tony_health_user');
       window.location.hash = '#/login';
     }

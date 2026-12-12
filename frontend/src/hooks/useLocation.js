@@ -2,9 +2,22 @@
  * useLocation — HTML5 Geolocation hook with localStorage persistence
  * Manages GPS permission flow and reverse geocoding fallback.
  */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 
 const STORAGE_KEY = 'tonyhealth-location';
+
+function readSavedLocation() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.coords && parsed.address) return parsed;
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return null;
+}
 
 function reverseGeocode(lat, lon) {
   return fetch(
@@ -24,27 +37,11 @@ function reverseGeocode(lat, lon) {
 }
 
 export function useLocation() {
-  const [status, setStatus] = useState('idle'); // idle | requesting | granted | denied
-  const [coords, setCoords] = useState(null);
-  const [address, setAddress] = useState('');
+  const [savedInitial] = useState(readSavedLocation);
+  const [status, setStatus] = useState(savedInitial ? 'granted' : 'idle'); // idle | requesting | granted | denied
+  const [coords, setCoords] = useState(savedInitial ? savedInitial.coords : null);
+  const [address, setAddress] = useState(savedInitial ? savedInitial.address : '');
   const [error, setError] = useState('');
-
-  // Restore persisted location on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.coords && parsed.address) {
-          setCoords(parsed.coords);
-          setAddress(parsed.address);
-          setStatus('granted');
-        }
-      }
-    } catch (_) {
-      // ignore parse errors
-    }
-  }, []);
 
   const requestLocation = useCallback(() => {
     if (!navigator.geolocation) {
@@ -70,7 +67,9 @@ export function useLocation() {
             STORAGE_KEY,
             JSON.stringify({ coords: newCoords, address: resolvedAddress })
           );
-        } catch (_) {}
+        } catch {
+          // ignore storage quota errors
+        }
       },
       (err) => {
         setStatus('denied');

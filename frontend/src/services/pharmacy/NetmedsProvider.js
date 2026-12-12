@@ -29,14 +29,14 @@ export class NetmedsProvider extends PharmacyProvider {
     );
   }
 
-  async getNearbyPharmacies(lat, lon) {
+  async getNearbyPharmacies() {
     await new Promise((r) => setTimeout(r, 410));
     return [
       { id: 'nm-p1', name: 'Netmeds Partner — Karol Bagh', distance: 1.8, rating: 4.4, deliveryTime: 180, deliveryFee: 49, isOpen: true, is24Hour: false, emoji: '🟢', address: 'Karol Bagh, New Delhi', providerId: 'netmeds' },
     ];
   }
 
-  async placeOrder(items, deliveryAddress) {
+  async placeOrder() {
     await new Promise((r) => setTimeout(r, 850));
     return { orderId: `NM-${Date.now()}`, status: 'confirmed', provider: 'netmeds', estimatedTime: 180 };
   }

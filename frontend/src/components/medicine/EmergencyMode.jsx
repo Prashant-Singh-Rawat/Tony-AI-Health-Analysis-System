@@ -1,5 +1,4 @@
-import React from 'react';
-import { ShieldAlert, X, PhoneCall, Heart, Clock, Navigation } from 'lucide-react';
+import { ShieldAlert, X, PhoneCall, Clock, Navigation } from 'lucide-react';
 
 export default function EmergencyMode({ isOpen, onClose }) {
   if (!isOpen) return null;

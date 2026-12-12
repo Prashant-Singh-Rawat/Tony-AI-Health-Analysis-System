@@ -26,11 +26,16 @@ export default function AIAssistantPanel({ isOpen, onClose, targetMedicine }) {
 
   React.useEffect(() => {
     if (!targetMedicine) return;
-    setLoading(true);
+    let active = true;
     const key = targetMedicine.toLowerCase();
-    
+
+    Promise.resolve().then(() => {
+      if (active) setLoading(true);
+    });
+
     // Simulate real clinical backend retrieval
     const timer = setTimeout(() => {
+      if (!active) return;
       const match = CLINICAL_RESPONSES[key] || {
         explanation: `${targetMedicine} is a common clinical formulation. It is used to treat diagnosed indications. For specific pharmaceutical details, refer to the packaging insert.`,
         precautions: 'Always consult your primary care doctor before starting new drug regimens.',
@@ -40,7 +45,10 @@ export default function AIAssistantPanel({ isOpen, onClose, targetMedicine }) {
       setLoading(false);
     }, 800);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [targetMedicine]);
 
   if (!isOpen) return null;

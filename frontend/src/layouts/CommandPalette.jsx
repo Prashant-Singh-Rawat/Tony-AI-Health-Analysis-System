@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, Command, Activity, MessageSquare, History, Pill, Heart, X } from 'lucide-react';
+import { Search, Activity, MessageSquare, History, Pill, Heart, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -23,10 +23,14 @@ export default function CommandPalette({ isOpen, onClose }) {
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    } else {
-      setQuery('');
+      const timer = setTimeout(() => inputRef.current?.focus(), 100);
+      return () => clearTimeout(timer);
     }
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setQuery('');
+    });
+    return () => { active = false; };
   }, [isOpen]);
 
   if (!isOpen) return null;
