@@ -56,12 +56,18 @@ except Exception as e:
 
 app = FastAPI(title="Tony Health Analysis API")
 
+import re
+
 # Setup CORS for the React Frontend
 allowed_origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:5176",
+    "http://127.0.0.1:5176",
     "https://prashant-singh-rawat.github.io",
+    "https://heart-ai-system.vercel.app",
 ]
+ALLOWED_ORIGIN_REGEX = r"^https://heart-ai-system(-[a-z0-9-]+)?\.vercel\.app$"
 origins_env = os.environ.get("ALLOWED_ORIGINS")
 if origins_env:
     allowed_origins.extend([o.strip() for o in origins_env.split(",") if o.strip()])
@@ -69,6 +75,7 @@ if origins_env:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -84,7 +91,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     # Manually append CORS headers to the 500 response
     origin = request.headers.get("origin")
     headers = {}
-    if origin in allowed_origins:
+    if origin and (origin in allowed_origins or re.match(ALLOWED_ORIGIN_REGEX, origin)):
         headers["Access-Control-Allow-Origin"] = origin
         headers["Access-Control-Allow-Credentials"] = "true"
         
