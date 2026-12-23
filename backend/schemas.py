@@ -37,6 +37,8 @@ class UserLogin(BaseModel):
 
 class User(UserBase):
     id: int
+    role: str = "patient"
+    is_doctor: bool = False
     created_at: datetime
 
     class Config:

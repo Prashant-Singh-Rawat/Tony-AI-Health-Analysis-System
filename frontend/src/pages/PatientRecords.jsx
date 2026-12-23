@@ -3,20 +3,24 @@ import { Link } from 'react-router-dom';
 import {
   Users, FileSpreadsheet, Activity, AlertTriangle, Download,
   RefreshCw, Database, Layers, TrendingUp, TrendingDown, Minus,
-  CheckCircle2, Sparkles
+  CheckCircle2, Sparkles, ShieldAlert
 } from 'lucide-react';
 import apiService from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function PatientRecords() {
+  const { user } = useAuth();
+  const isDoctor = !!user?.is_doctor;
   const [scope, setScope] = useState('clinic');
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isDoctor);
   const [generating, setGenerating] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
   const [error, setError] = useState('');
   const [banner, setBanner] = useState('');
 
   const loadRecords = useCallback(async (selectedScope) => {
+    if (!isDoctor) return;
     setLoading(true);
     setError('');
     try {
@@ -27,9 +31,10 @@ export default function PatientRecords() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isDoctor]);
 
   useEffect(() => {
+    if (!isDoctor) return;
     let active = true;
     apiService.getAnalyticsRecords(scope)
       .then((res) => {
@@ -45,7 +50,37 @@ export default function PatientRecords() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [scope]);
+  }, [scope, isDoctor]);
+
+  if (!isDoctor) {
+    return (
+      <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-5">
+        <div className="w-16 h-16 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+          <ShieldAlert className="w-8 h-8" />
+        </div>
+        <h1 className="font-display-serif text-2xl font-semibold text-text-main">
+          Doctor-Only Clinic Privacy
+        </h1>
+        <p className="text-sm text-text-muted leading-relaxed">
+          All-patient records and clinic Excel archives are restricted strictly to the authorized main doctor account to protect patient privacy. You can view and analyze all of your own reports in your Dashboard.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link
+            to="/dashboard"
+            className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors"
+          >
+            Go to My Reports
+          </Link>
+          <Link
+            to="/analysis"
+            className="px-5 py-2.5 rounded-xl border border-border-subtle bg-bg-surface text-text-main text-xs font-bold hover:bg-bg-surface-hover transition-colors"
+          >
+            Analyze My Report
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const handleScopeChange = (nextScope) => {
     if (nextScope === scope) return;

@@ -11,6 +11,7 @@ class User(Base):
     name = Column(String)
     google_id = Column(String, unique=True, index=True, nullable=True) # For Gmail verification
     hashed_password = Column(String, nullable=True) # For email/password authentication
+    role = Column(String, default="patient", nullable=False) # "patient" | "doctor" | "admin"
     created_at = Column(DateTime, default=datetime.utcnow)
 
     reports = relationship("Report", back_populates="owner")

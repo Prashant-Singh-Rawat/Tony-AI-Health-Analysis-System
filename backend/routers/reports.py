@@ -95,7 +95,10 @@ async def upload_and_analyze_report(
     if existing and (existing.clinical_intake or None) == intake_dict:
         logger.info(f"[Upload] Duplicate detected for user {current_user.id} — returning cached report ID={existing.id}")
         from fastapi.responses import JSONResponse
+        from clinical_validator import evaluate_clinical_triage
         cached = schemas.Report.model_validate(existing).model_dump()
+        if existing.clinical_intake:
+            cached["triage_alert"] = evaluate_clinical_triage(existing.clinical_intake, cached)
         return JSONResponse(content=_serialize(cached))
 
     # ── Stage 1–3: Extract text from PDF ─────────────────────────────────────

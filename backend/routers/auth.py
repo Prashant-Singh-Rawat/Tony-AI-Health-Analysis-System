@@ -11,6 +11,7 @@ from google.auth.transport import requests
 import jwt
 from datetime import datetime, timedelta
 import config
+from deps import get_current_user, is_doctor_user
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,8 @@ def register_user(user: schemas.UserRegister, db: Session = Depends(get_db)):
     new_user = models.User(
         email=user.email,
         name=user.name,
-        hashed_password=hashed_pwd
+        hashed_password=hashed_pwd,
+        role="doctor" if user.email.strip().lower() in config.get_doctor_emails() else "patient",
     )
     db.add(new_user)
     db.commit()
@@ -59,8 +61,11 @@ def register_user(user: schemas.UserRegister, db: Session = Depends(get_db)):
         logger.warning(f"[n8n] user-registered webhook skipped: {e}")
 
     token = create_access_token(data={"sub": new_user.email})
+    doctor_flag = is_doctor_user(new_user)
     return schemas.UserWithToken(
-        id=new_user.id, email=new_user.email, name=new_user.name, 
+        id=new_user.id, email=new_user.email, name=new_user.name,
+        role="doctor" if doctor_flag else (new_user.role or "patient"),
+        is_doctor=doctor_flag,
         created_at=new_user.created_at, token=token
     )
 
@@ -75,10 +80,18 @@ def login_user(credentials: schemas.UserLogin, db: Session = Depends(get_db)):
         
     if not verify_password(credentials.password, db_user.hashed_password):
         raise HTTPException(status_code=400, detail="Invalid email or password")
-        
+
+    if db_user.email and db_user.email.strip().lower() in config.get_doctor_emails() and db_user.role != "doctor":
+        db_user.role = "doctor"
+        db.commit()
+        db.refresh(db_user)
+
     token = create_access_token(data={"sub": db_user.email})
+    doctor_flag = is_doctor_user(db_user)
     return schemas.UserWithToken(
-        id=db_user.id, email=db_user.email, name=db_user.name, 
+        id=db_user.id, email=db_user.email, name=db_user.name,
+        role="doctor" if doctor_flag else (db_user.role or "patient"),
+        is_doctor=doctor_flag,
         created_at=db_user.created_at, token=token
     )
 
@@ -108,16 +121,43 @@ def verify_google_token(auth: schemas.GoogleAuth, db: Session = Depends(get_db))
         google_id = idinfo['sub']
 
         db_user = db.query(models.User).filter(models.User.email == email).first()
+        is_doc_email = email.strip().lower() in config.get_doctor_emails()
         if not db_user:
-            db_user = models.User(email=email, name=name, google_id=google_id)
+            db_user = models.User(
+                email=email,
+                name=name,
+                google_id=google_id,
+                role="doctor" if is_doc_email else "patient",
+            )
             db.add(db_user)
+            db.commit()
+            db.refresh(db_user)
+        elif is_doc_email and db_user.role != "doctor":
+            db_user.role = "doctor"
             db.commit()
             db.refresh(db_user)
             
         token = create_access_token(data={"sub": db_user.email})
+        doctor_flag = is_doctor_user(db_user)
         return schemas.UserWithToken(
-            id=db_user.id, email=db_user.email, name=db_user.name, 
+            id=db_user.id, email=db_user.email, name=db_user.name,
+            role="doctor" if doctor_flag else (db_user.role or "patient"),
+            is_doctor=doctor_flag,
             created_at=db_user.created_at, token=token
         )
     except ValueError as e:
         raise HTTPException(status_code=401, detail=f"Invalid Google Token: {str(e)}")
+
+
+@router.get("/me", response_model=schemas.User)
+def get_current_user_profile(current_user: models.User = Depends(get_current_user)):
+    """Return current authenticated user profile including role & is_doctor flag."""
+    doctor_flag = is_doctor_user(current_user)
+    return schemas.User(
+        id=current_user.id,
+        email=current_user.email,
+        name=current_user.name,
+        role="doctor" if doctor_flag else (current_user.role or "patient"),
+        is_doctor=doctor_flag,
+        created_at=current_user.created_at,
+    )

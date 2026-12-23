@@ -179,23 +179,52 @@ def compute_analytics_snapshot(
         })
     problem_breakdown.sort(key=lambda x: (-x["patient_count"], -x["analyses_count"]))
 
-    learned_stats = (
-        db.query(models.LearnedParameterStat)
-        .order_by(models.LearnedParameterStat.seen_count.desc())
-        .all()
-    )
-    learned_catalog = [
-        {
-            "canonical_key": s.canonical_key,
-            "domain": s.domain,
-            "seen_count": s.seen_count or 0,
-            "abnormal_count": s.abnormal_count or 0,
-            "display_names": s.display_names or [],
-            "units_seen": s.units_seen or [],
-            "associated_conditions": s.associated_conditions or [],
-        }
-        for s in learned_stats
-    ]
+    if scope == "clinic":
+        learned_stats = (
+            db.query(models.LearnedParameterStat)
+            .order_by(models.LearnedParameterStat.seen_count.desc())
+            .all()
+        )
+        learned_catalog = [
+            {
+                "canonical_key": s.canonical_key,
+                "domain": s.domain,
+                "seen_count": s.seen_count or 0,
+                "abnormal_count": s.abnormal_count or 0,
+                "display_names": s.display_names or [],
+                "units_seen": s.units_seen or [],
+                "associated_conditions": s.associated_conditions or [],
+            }
+            for s in learned_stats
+        ]
+    else:
+        personal_params: Dict[str, Dict[str, Any]] = {}
+        for rep in reports:
+            for p in (rep.extracted_parameters or []):
+                if not isinstance(p, dict) or not p.get("name"):
+                    continue
+                pname = str(p.get("canonical_name") or p.get("name")).strip()
+                entry = personal_params.setdefault(
+                    pname,
+                    {
+                        "canonical_key": pname,
+                        "domain": "personal_report",
+                        "seen_count": 0,
+                        "abnormal_count": 0,
+                        "display_names": [],
+                        "units_seen": [],
+                        "associated_conditions": [],
+                    },
+                )
+                entry["seen_count"] += 1
+                st = str(p.get("computed_status") or p.get("status") or "").lower()
+                if st in ("high", "low", "abnormal", "out_of_range", "borderline"):
+                    entry["abnormal_count"] += 1
+                if p.get("name") and p.get("name") not in entry["display_names"]:
+                    entry["display_names"].append(p.get("name"))
+                if p.get("unit") and p.get("unit") not in entry["units_seen"]:
+                    entry["units_seen"].append(p.get("unit"))
+        learned_catalog = sorted(personal_params.values(), key=lambda x: -x["seen_count"])
 
     all_scores = [float(r.risk_score or 0.0) for r in reports]
     avg_risk = round(sum(all_scores) / len(all_scores), 1) if all_scores else 0.0

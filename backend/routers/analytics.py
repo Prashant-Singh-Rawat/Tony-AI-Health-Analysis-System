@@ -4,23 +4,34 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from database import get_db
-from deps import get_current_user
+from deps import get_current_user, is_doctor_user
 import excel_analytics
 import models
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 
 
+def _enforce_scope_permission(scope: str, current_user: models.User) -> None:
+    """Only authorized doctor/admin accounts may access clinic-wide multi-patient records."""
+    if scope == "clinic" and not is_doctor_user(current_user):
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied: clinic-wide patient records and Excel analytics are restricted to the main doctor account.",
+        )
+
+
 @router.get("/records")
 def get_patient_analytics_records(
-    scope: Literal["clinic", "personal"] = Query(default="clinic"),
+    scope: Literal["clinic", "personal"] = Query(default="personal"),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
-    Return aggregated patient records (total patients, problem counts, per-patient check frequency,
-    current vs previous analyses, learned parameter schemas) plus saved DB Excel exports list.
+    Return patient records and saved DB Excel exports.
+    - `scope=clinic` (all patients): strictly restricted to doctor accounts.
+    - `scope=personal`: strictly isolated to `current_user.id`.
     """
+    _enforce_scope_permission(scope, current_user)
     snapshot = excel_analytics.compute_analytics_snapshot(
         db=db,
         scope=scope,
@@ -28,7 +39,13 @@ def get_patient_analytics_records(
     )
     exports_query = db.query(models.AnalyticsExcelExport)
     if scope == "personal":
-        exports_query = exports_query.filter(models.AnalyticsExcelExport.created_by_user_id == current_user.id)
+        exports_query = (
+            exports_query.filter(models.AnalyticsExcelExport.scope == "personal")
+            .filter(models.AnalyticsExcelExport.created_by_user_id == current_user.id)
+        )
+    else:
+        exports_query = exports_query.filter(models.AnalyticsExcelExport.scope == "clinic")
+
     saved_exports = (
         exports_query.order_by(models.AnalyticsExcelExport.created_at.desc())
         .limit(20)
@@ -52,11 +69,12 @@ def get_patient_analytics_records(
 
 @router.post("/excel/generate")
 def generate_and_save_excel(
-    scope: Literal["clinic", "personal"] = Query(default="clinic"),
+    scope: Literal["clinic", "personal"] = Query(default="personal"),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Generate a multi-sheet .xlsx patient analytics workbook and save it inside the database."""
+    """Generate a multi-sheet .xlsx analytics workbook and save it inside the database."""
+    _enforce_scope_permission(scope, current_user)
     export_row = excel_analytics.save_excel_export_to_db(
         db=db,
         created_by_user_id=current_user.id,
@@ -79,13 +97,14 @@ def list_saved_excel_exports(
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """List saved Excel analytics workbooks stored in the database."""
-    rows = (
-        db.query(models.AnalyticsExcelExport)
-        .order_by(models.AnalyticsExcelExport.created_at.desc())
-        .limit(30)
-        .all()
-    )
+    """List saved Excel workbooks visible to the authenticated user (clinic for doctors, personal otherwise)."""
+    query = db.query(models.AnalyticsExcelExport)
+    if not is_doctor_user(current_user):
+        query = (
+            query.filter(models.AnalyticsExcelExport.scope == "personal")
+            .filter(models.AnalyticsExcelExport.created_by_user_id == current_user.id)
+        )
+    rows = query.order_by(models.AnalyticsExcelExport.created_at.desc()).limit(30).all()
     return [
         {
             "id": ex.id,
@@ -107,7 +126,7 @@ def download_saved_excel_export(
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Download an Excel (.xlsx) analytics workbook previously saved in the database."""
+    """Download an Excel (.xlsx) analytics workbook stored in the database (doctor/owner enforced)."""
     export_row = (
         db.query(models.AnalyticsExcelExport)
         .filter(models.AnalyticsExcelExport.id == export_id)
@@ -115,7 +134,9 @@ def download_saved_excel_export(
     )
     if not export_row:
         raise HTTPException(status_code=404, detail="Saved Excel export not found")
-    if export_row.scope == "personal" and export_row.created_by_user_id != current_user.id:
+    if export_row.scope == "clinic" and not is_doctor_user(current_user):
+        raise HTTPException(status_code=403, detail="Access denied: clinic-wide Excel exports are restricted to doctors")
+    if export_row.scope == "personal" and export_row.created_by_user_id != current_user.id and not is_doctor_user(current_user):
         raise HTTPException(status_code=403, detail="Not authorized to download this personal export")
 
     return Response(

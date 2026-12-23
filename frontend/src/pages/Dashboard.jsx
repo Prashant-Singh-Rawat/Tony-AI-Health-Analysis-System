@@ -92,11 +92,13 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link to="/records">
-              <Button variant="secondary" className="px-4 py-2.5 rounded-xl font-bold flex items-center gap-2">
-                <FileText className="w-4 h-4" /> Patient Records &amp; Excel
-              </Button>
-            </Link>
+            {user?.is_doctor && (
+              <Link to="/records">
+                <Button variant="secondary" className="px-4 py-2.5 rounded-xl font-bold flex items-center gap-2">
+                  <FileText className="w-4 h-4" /> Patient Records &amp; Excel
+                </Button>
+              </Link>
+            )}
             <Link to="/analysis">
               <Button variant="primary" className="px-5 py-2.5 rounded-xl font-bold flex items-center gap-2">
                 <Plus className="w-5 h-5" /> New Health Report

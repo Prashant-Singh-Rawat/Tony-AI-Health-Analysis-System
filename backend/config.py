@@ -38,3 +38,16 @@ N8N_EMERGENCY_ALERT_WEBHOOK   = os.getenv("N8N_EMERGENCY_ALERT_WEBHOOK",   f"{N8
 HIGH_RISK_THRESHOLD = float(os.getenv("HIGH_RISK_THRESHOLD", "70.0"))
 CRITICAL_RISK_THRESHOLD = float(os.getenv("CRITICAL_RISK_THRESHOLD", "85.0"))
 DOCTOR_EMAIL = os.getenv("DOCTOR_EMAIL", "doctor@hospital.com")
+DOCTOR_EMAILS = os.getenv("DOCTOR_EMAILS", "")
+
+
+def get_doctor_emails() -> set[str]:
+    """Return lowercase email addresses authorized for clinic-wide doctor/admin access."""
+    env_single = os.getenv("DOCTOR_EMAIL", DOCTOR_EMAIL)
+    env_multi = os.getenv("DOCTOR_EMAILS", DOCTOR_EMAILS)
+    candidates = []
+    if env_single and env_single.strip().lower() != "doctor@hospital.com":
+        candidates.append(env_single)
+    if env_multi:
+        candidates.extend(env_multi.split(","))
+    return {e.strip().lower() for e in candidates if e and e.strip()}

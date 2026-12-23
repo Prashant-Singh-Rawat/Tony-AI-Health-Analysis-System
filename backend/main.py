@@ -11,50 +11,62 @@ logger = logging.getLogger(__name__)
 # Create the database tables
 models.Base.metadata.create_all(bind=engine)
 
-# Auto-migrate table to add new columns if they do not exist
-from sqlalchemy import inspect, text
+# Auto-migrate existing tables per-column in isolated transactions (PostgreSQL-safe)
 import os
+from sqlalchemy import inspect, text
 
-try:
-    with engine.begin() as conn:
-        columns_to_add = [
-            "is_deleted BOOLEAN DEFAULT FALSE",
-            "pdf_filename VARCHAR",
-            "extracted_text TEXT",
-            "patient_name VARCHAR",
-            "patient_age VARCHAR",
-            "extracted_parameters JSON",
-            "potential_diseases JSON",
-            "doctor_questions TEXT",
-            "next_steps TEXT",
-            "clinical_intake JSON",
-            "learned_patterns JSON"
-        ]
-        for col_def in columns_to_add:
-            try:
-                conn.execute(text(f"ALTER TABLE reports ADD COLUMN {col_def}"))
-            except Exception as e:
-                if "duplicate column name" not in str(e).lower():
-                    logger.warning(f"Reports migration warning for {col_def}: {e}")
-        logger.info("Migrated reports table")
-except Exception as e:
-    logger.warning(f"Reports migration failed: {e}")
 
-try:
-    with engine.begin() as conn:
-        columns_to_add = [
-            "google_id VARCHAR",
-            "hashed_password VARCHAR"
-        ]
-        for col_def in columns_to_add:
-            try:
-                conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_def}"))
-            except Exception as e:
-                if "duplicate column name" not in str(e).lower():
-                    logger.warning(f"Users migration warning for {col_def}: {e}")
-        logger.info("Migrated users table")
-except Exception as e:
-    logger.warning(f"Users migration failed: {e}")
+def _ensure_table_columns(table_name: str, columns: list[tuple[str, str]]) -> None:
+    try:
+        existing_cols = {col["name"] for col in inspect(engine).get_columns(table_name)}
+    except Exception as exc:
+        logger.warning(f"Could not inspect table '{table_name}': {exc}")
+        return
+
+    dialect = engine.dialect.name
+    for col_name, col_type in columns:
+        if col_name in existing_cols:
+            continue
+        stmt = (
+            f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col_name} {col_type}"
+            if dialect == "postgresql"
+            else f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}"
+        )
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(stmt))
+            logger.info(f"Added missing column '{table_name}.{col_name}'")
+        except Exception as exc:
+            msg = str(exc).lower()
+            if "already exists" not in msg and "duplicate column" not in msg:
+                logger.warning(f"Migration warning for {table_name}.{col_name}: {exc}")
+
+
+_ensure_table_columns(
+    "reports",
+    [
+        ("is_deleted", "BOOLEAN DEFAULT FALSE"),
+        ("pdf_filename", "VARCHAR"),
+        ("extracted_text", "TEXT"),
+        ("patient_name", "VARCHAR"),
+        ("patient_age", "VARCHAR"),
+        ("extracted_parameters", "JSON"),
+        ("potential_diseases", "JSON"),
+        ("doctor_questions", "JSON"),
+        ("next_steps", "JSON"),
+        ("clinical_intake", "JSON"),
+        ("learned_patterns", "JSON"),
+    ],
+)
+
+_ensure_table_columns(
+    "users",
+    [
+        ("google_id", "VARCHAR"),
+        ("hashed_password", "VARCHAR"),
+        ("role", "VARCHAR DEFAULT 'patient'"),
+    ],
+)
 
 app = FastAPI(title="Tony Health Analysis API")
 

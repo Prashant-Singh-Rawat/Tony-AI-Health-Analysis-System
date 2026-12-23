@@ -38,7 +38,7 @@ export default function Sidebar({ collapsed, setCollapsed }) {
     { name: 'Workout', path: '/workout', icon: Dumbbell },
     { name: 'Medication', path: '/medicines', icon: Pill },
     { name: 'Appointments', path: '/hospitals', icon: Calendar },
-    { name: 'Records & Excel', path: '/records', icon: BarChart2 },
+    ...(user?.is_doctor ? [{ name: 'Records & Excel', path: '/records', icon: BarChart2 }] : [{ name: 'Analytics', path: '/dashboard', icon: BarChart2 }]),
     { name: 'Notifications', path: '/dashboard', icon: Bell },
     { name: 'Settings', path: '/dashboard', icon: Settings },
   ];

@@ -144,6 +144,22 @@ def test_cross_report_pattern_learning_and_excel_saved_in_db(client: TestClient,
     assert p_record.latest_risk_score == 74.0
     assert p_record.risk_delta == 12.0
 
+    # Regular patient MUST receive 403 on clinic-wide analytics & Excel export
+    forbidden_rec = client.get("/api/analytics/records?scope=clinic")
+    assert forbidden_rec.status_code == 403
+    forbidden_gen = client.post("/api/analytics/excel/generate?scope=clinic")
+    assert forbidden_gen.status_code == 403
+
+    # Personal scope is allowed and strictly isolated to current user (2 analyses, 1 patient)
+    personal_rec = client.get("/api/analytics/records?scope=personal")
+    assert personal_rec.status_code == 200
+    assert personal_rec.json()["total_patients"] == 1
+    assert personal_rec.json()["total_analyses"] == 2
+
+    # Promote current user to doctor account -> clinic-wide analytics & Excel unlocked
+    client._fake_user.role = "doctor"
+    db_session.commit()
+
     # Check Clinic Analytics JSON endpoint
     rec_resp = client.get("/api/analytics/records?scope=clinic")
     assert rec_resp.status_code == 200
@@ -172,12 +188,31 @@ def test_cross_report_pattern_learning_and_excel_saved_in_db(client: TestClient,
     assert dl_resp.status_code == 200
     assert "spreadsheetml.sheet" in dl_resp.headers["content-type"]
 
+    # Non-doctor cannot download a clinic Excel export
+    client._fake_user.role = "patient"
+    db_session.commit()
+    forbidden_dl = client.get(f"/api/analytics/excel/exports/{export_meta['id']}/download")
+    assert forbidden_dl.status_code == 403
+    assert client.get("/api/analytics/excel/exports").json() == []
+
     wb = load_workbook(io.BytesIO(dl_resp.content))
     assert "Overview Summary" in wb.sheetnames
     assert "Problem Breakdown" in wb.sheetnames
     assert "Patient Check Counts" in wb.sheetnames
     assert "Current & Previous History" in wb.sheetnames
     assert "Adaptive Parameter Schemas" in wb.sheetnames
+
+
+def test_doctor_auth_me_endpoint_respects_env_and_role(client: TestClient, db_session, monkeypatch):
+    """GET /auth/me reflects doctor status from role or DOCTOR_EMAILS without exposing clinic data to patients."""
+    me_patient = client.get("/auth/me")
+    assert me_patient.status_code == 200
+    assert me_patient.json()["is_doctor"] is False
+
+    monkeypatch.setenv("DOCTOR_EMAILS", "test@example.com")
+    me_doc = client.get("/auth/me")
+    assert me_doc.status_code == 200
+    assert me_doc.json()["is_doctor"] is True
 
 
 def test_real_time_hospital_api_key_and_fallback(client: TestClient):

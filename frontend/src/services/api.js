@@ -183,6 +183,11 @@ export const apiService = {
     return response.data;
   },
 
+  getMe: async () => {
+    const response = await api.get('/auth/me');
+    return response.data;
+  },
+
   deleteReport: async (id) => {
     const response = await api.delete(`/reports/${id}`);
     return response.data;

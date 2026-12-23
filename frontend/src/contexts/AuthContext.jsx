@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
+import apiService from '../services/api';
 
 const AuthContext = createContext({
   user: null,
@@ -27,6 +28,28 @@ function readStoredUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser);
   const loading = false;
+
+  useEffect(() => {
+    if (!user?.token) return;
+    let active = true;
+    apiService.getMe()
+      .then((profile) => {
+        if (!active || !profile) return;
+        setUser((prev) => {
+          if (!prev) return prev;
+          if (prev.role === profile.role && prev.is_doctor === profile.is_doctor) {
+            return prev;
+          }
+          const updated = { ...prev, role: profile.role, is_doctor: !!profile.is_doctor };
+          localStorage.setItem('tony_health_user', JSON.stringify(updated));
+          return updated;
+        });
+      })
+      .catch(() => {
+        // Ignore transient offline/wake-up checks; auth interceptor handles 401
+      });
+    return () => { active = false; };
+  }, [user?.token]);
 
   const login = (userData) => {
     localStorage.setItem('tony_health_user', JSON.stringify(userData));
