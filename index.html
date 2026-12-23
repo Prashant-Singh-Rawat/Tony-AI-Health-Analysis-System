@@ -6,8 +6,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Tony Health — AI-powered medical report analysis. Upload your PDF health report and get personalized AI-driven insights, risk scores, and health recommendations." />
     <title>Tony Health — AI Health Analysis System</title>
-    <script type="module" crossorigin src="/Tony-AI-Health-Analysis-System/assets/index-fevRIOOk.js"></script>
-    <link rel="stylesheet" crossorigin href="/Tony-AI-Health-Analysis-System/assets/index-DYHgxKfq.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Brygada+1918:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter+Tight:wght@100..900&family=Inter:wght@100..900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Urbanist:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function() {
+        try {
+          var theme = localStorage.getItem('tonyhealth-theme') || 'system';
+          var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/Tony-AI-Health-Analysis-System/assets/index-Bihfj9o8.js"></script>
+    <link rel="stylesheet" crossorigin href="/Tony-AI-Health-Analysis-System/assets/index-DuYFHAjq.css">
   </head>
   <body>
     <div id="root"></div>

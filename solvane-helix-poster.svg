@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <defs>
+    <radialGradient id="emberBg" cx="68%" cy="46%" r="65%">
+      <stop offset="0%" stop-color="#C14F09" stop-opacity="0.45"/>
+      <stop offset="42%" stop-color="#3A1A0C" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#150A05" stop-opacity="1"/>
+    </radialGradient>
+    <radialGradient id="pearlCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF5EB" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#F1B98A" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#C14F09" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="strandA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBEEE3"/>
+      <stop offset="50%" stop-color="#F1B98A"/>
+      <stop offset="100%" stop-color="#C14F09"/>
+    </linearGradient>
+    <linearGradient id="strandB" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C14F09"/>
+      <stop offset="50%" stop-color="#FBEEE3"/>
+      <stop offset="100%" stop-color="#3A1A0C"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="720" fill="#150A05"/>
+  <rect width="1280" height="720" fill="url(#emberBg)"/>
+  <circle cx="880" cy="330" r="240" fill="url(#pearlCore)"/>
+
+  <!-- Static frame-0 double helix sculpture -->
+  <g filter="url(#glow)" opacity="0.92">
+    <path d="M 480 90 C 640 165, 1060 220, 910 345 C 760 470, 560 515, 760 645"
+          stroke="url(#strandA)" stroke-width="14" stroke-linecap="round" fill="none"/>
+    <path d="M 940 85 C 760 170, 530 230, 690 355 C 850 480, 1040 520, 820 650"
+          stroke="url(#strandB)" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <!-- Base-pair rungs -->
+    <g stroke="#FBEEE3" stroke-opacity="0.42" stroke-width="4" stroke-linecap="round">
+      <line x1="590" y1="142" x2="835" y2="138"/>
+      <line x1="690" y1="196" x2="725" y2="196"/>
+      <line x1="875" y1="262" x2="635" y2="275"/>
+      <line x1="910" y1="345" x2="690" y2="355"/>
+      <line x1="805" y1="425" x2="800" y2="430"/>
+      <line x1="655" y1="495" x2="905" y2="505"/>
+      <line x1="695" y1="575" x2="900" y2="578"/>
+    </g>
+    <!-- Pearl/copper nodes -->
+    <circle cx="875" cy="262" r="10" fill="#FBEEE3"/>
+    <circle cx="635" cy="275" r="8" fill="#F1B98A"/>
+    <circle cx="910" cy="345" r="12" fill="#FBEEE3"/>
+    <circle cx="690" cy="355" r="9" fill="#C14F09"/>
+    <circle cx="655" cy="495" r="10" fill="#F1B98A"/>
+    <circle cx="905" cy="505" r="8" fill="#FBEEE3"/>
+  </g>
+</svg>
