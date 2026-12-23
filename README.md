@@ -29,16 +29,16 @@
 ---
 
 ## 🌟 Overview
+**Live App:** [heart-ai-system.vercel.app](https://heart-ai-system.vercel.app)
+
 The **Heart AI System** (also known as the *Tony Health Analysis System*) is a state-of-the-art health analysis platform that leverages artificial intelligence, machine learning, autonomous multi-agent orchestration, and serverless automation workflows to analyze clinical reports and provide personalized health assessments. 
 
 Designed for both individuals and healthcare providers, the system features:
-- **Generative AI Diagnostics & Vision OCR**: Automated parsing of unstructured digital PDFs, plus an **Advanced Vision OCR Pipeline** using Gemini to reliably extract clinical parameters, ranges, and reference intervals from scanned/handwritten or image-based CamScanner reports.
-- **Enhanced Health Analytics Dashboard**: Incorporates a **Health Summary Bar** (providing index, status, patient info, and normal/abnormal biomarker tallies) and **6 new core health insight features** including biomarker trackers, questions to ask doctors, prioritize findings summaries, and action checklists.
-- **Autonomous Multi-Agent Coordination**: Integrated Model Context Protocol (MCP) server architecture connecting specialized AI agents (including the flagship agent, **Serena**).
-- **n8n Automation Webhooks**: Ten production-ready automated lifecycle workflows routing notifications to patients and doctors based on real-time risk assessments.
-- **Longitudinal Trend Analysis**: Automatically compares new medical reports with historical data to track patient progress over time.
-- **Predictive ML Classification**: Tabular risk assessment based on clinical metrics utilizing a Random Forest classifier.
-- **Interactive UI**: A modern React-based portal with a responsive dashboard, auth integration, and medicine price lookups.
+- **Open-Schema Generative AI Diagnostics & Vision OCR**: Dynamically extracts every clinical biomarker present in any PDF (without a fixed test list), paired with deterministic reference-range validation and Gemini Vision OCR for scanned documents.
+- **Pre-Analysis Serious Condition Triage Gate**: Collects reported serious conditions (e.g., Diabetes, prior Heart Attack, Hypertension, CKD) and urgent red-flag symptoms before generating any diet, exercise, or care recommendations.
+- **Adaptive Cross-Report Pattern Learning**: Tracks shared trajectories and correlates multi-domain patterns (e.g., Cardiometabolic, Cardiorenal, Thyroid-Lipid) across prior and current reports even when each visit measures completely different parameters.
+- **Patient Records & Database-Saved Excel Analytics (`.xlsx`)**: Tracks per-person check counts, shared condition counts, and current vs. previous risk scores, generating multi-sheet Excel workbooks saved directly in the database (`analytics_exports`).
+- **Real-Time Hospital API Connector**: Integrates Google Places API / custom Hospital Directory API (`GOOGLE_PLACES_API_KEY`, `HOSPITAL_LIVE_API_URL`) with OpenStreetMap Overpass live fallback, specialty filtering, and live open status.
 
 ---
 
@@ -273,6 +273,11 @@ Create a `.env` file in the `backend/` directory to store your API keys and secr
 
 ```env
 HEALTH_AI_API=your_google_gemini_api_key
+
+# ─── Real-Time Hospital API Configuration ─────────────────────────────────────
+GOOGLE_PLACES_API_KEY=your_google_places_api_key
+HOSPITAL_LIVE_API_URL=
+HOSPITAL_LIVE_API_KEY=
 
 # ─── n8n Webhook Configuration ───────────────────────────────────────────────
 N8N_BASE_URL=http://localhost:5678
