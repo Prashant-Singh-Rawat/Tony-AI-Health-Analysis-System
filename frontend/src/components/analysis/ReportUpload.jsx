@@ -4,7 +4,7 @@ import {
   ShieldCheck, AlertCircle, RefreshCw
 } from 'lucide-react';
 
-export default function ReportUpload({ file, setFile, loading, onSubmit, error }) {
+export default function ReportUpload({ file, setFile, loading, onSubmit, error, intakeComplete = true, children }) {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef(null);
 
@@ -23,7 +23,7 @@ export default function ReportUpload({ file, setFile, loading, onSubmit, error }
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
-  const currentStep = loading ? 3 : file ? 2 : 1;
+  const currentStep = loading ? 3 : (file && intakeComplete) ? 3 : file ? 2 : 1;
 
   return (
     <div className="space-y-5">
@@ -31,7 +31,7 @@ export default function ReportUpload({ file, setFile, loading, onSubmit, error }
       <div className="grid grid-cols-3 gap-2" aria-label="Upload progress steps">
         {[
           { step: 1, label: '01 · Select PDF' },
-          { step: 2, label: '02 · File Ready' },
+          { step: 2, label: '02 · Safety Triage' },
           { step: 3, label: '03 · AI Insights' },
         ].map(({ step, label }) => {
           const active = currentStep === step;
@@ -159,21 +159,31 @@ export default function ReportUpload({ file, setFile, loading, onSubmit, error }
         </div>
       )}
 
+      {children}
+
       {/* Primary Analyze CTA */}
       <button
         type="button"
         onClick={onSubmit}
-        disabled={!file || loading}
+        disabled={!file || !intakeComplete || loading}
         className={`w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-bold text-sm sm:text-base transition-all duration-200 cursor-pointer ${
-          file && !loading
+          file && intakeComplete && !loading
             ? 'bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-900 dark:from-indigo-600 dark:to-blue-600 text-white shadow-lg hover:-translate-y-0.5'
             : 'bg-slate-200/80 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
         }`}
         aria-label="Analyze medical report with AI"
       >
         <FileText className="w-5 h-5" />
-        <span>{loading ? 'Extracting & Analyzing…' : file ? 'Analyze Report with AI' : 'Select a PDF to Continue'}</span>
-        {file && !loading && <ArrowUpRight className="w-4 h-4" />}
+        <span>
+          {loading
+            ? 'Extracting & Analyzing…'
+            : !file
+            ? 'Select a PDF to Continue'
+            : !intakeComplete
+            ? 'Complete Safety Triage Above to Analyze'
+            : 'Analyze Report with AI'}
+        </span>
+        {file && intakeComplete && !loading && <ArrowUpRight className="w-4 h-4" />}
       </button>
 
       <div className="flex items-center justify-center gap-2 text-xs text-text-muted">

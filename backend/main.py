@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine
 import models
-from routers import auth, reports, hospitals, medicines, repositories
+from routers import auth, reports, hospitals, medicines, repositories, analytics
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -26,7 +26,9 @@ try:
             "extracted_parameters JSON",
             "potential_diseases JSON",
             "doctor_questions TEXT",
-            "next_steps TEXT"
+            "next_steps TEXT",
+            "clinical_intake JSON",
+            "learned_patterns JSON"
         ]
         for col_def in columns_to_add:
             try:
@@ -107,6 +109,7 @@ app.include_router(reports.router)
 app.include_router(hospitals.router)
 app.include_router(medicines.router)
 app.include_router(repositories.router, prefix="/api")
+app.include_router(analytics.router)
 
 @app.get("/")
 def read_root():

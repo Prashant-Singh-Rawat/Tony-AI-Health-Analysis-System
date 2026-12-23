@@ -99,11 +99,14 @@ api.interceptors.request.use(
 );
 
 export const apiService = {
-  uploadReport: async (file, userId) => {
+  uploadReport: async (file, userId, clinicalIntake = null) => {
     const formData = new FormData();
     formData.append('file', file);
     if (userId && !isNaN(parseInt(userId))) {
       formData.append('user_id', parseInt(userId));
+    }
+    if (clinicalIntake) {
+      formData.append('clinical_intake', JSON.stringify(clinicalIntake));
     }
     const response = await api.post('/upload_report', formData);
     return response.data;
@@ -125,9 +128,44 @@ export const apiService = {
     return response.data;
   },
 
-  getNearbyHospitals: async (latitude, longitude) => {
-    const response = await api.post('/nearby-hospitals', { latitude, longitude });
+  getHospitalConnectionStatus: async () => {
+    const response = await api.get('/hospital-connection-status');
     return response.data;
+  },
+
+  getNearbyHospitals: async (latitude, longitude, options = {}) => {
+    const response = await api.post('/nearby-hospitals', {
+      latitude,
+      longitude,
+      radius_km: options.radiusKm || 10,
+      specialty: options.specialty || undefined,
+      api_key: options.apiKey || undefined,
+    });
+    return response.data;
+  },
+
+  getAnalyticsRecords: async (scope = 'clinic') => {
+    const response = await api.get('/api/analytics/records', { params: { scope } });
+    return response.data;
+  },
+
+  generateAndSaveExcel: async (scope = 'clinic') => {
+    const response = await api.post('/api/analytics/excel/generate', null, { params: { scope } });
+    return response.data;
+  },
+
+  downloadSavedExcel: async (exportId, filename) => {
+    const response = await api.get(`/api/analytics/excel/exports/${exportId}/download`, {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename || `tony_health_records_${exportId}.xlsx`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
   },
   
   googleAuth: async (token) => {

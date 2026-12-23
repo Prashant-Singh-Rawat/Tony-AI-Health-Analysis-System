@@ -15,6 +15,11 @@ JWT_ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 1 week
 HEALTH_AI_API = os.getenv("HEALTH_AI_API")
 POPPLER_PATH = os.getenv("POPPLER_PATH", None)
 
+# Real-time Hospital API settings
+GOOGLE_PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY") or os.getenv("HOSPITAL_API_KEY")
+HOSPITAL_LIVE_API_URL = os.getenv("HOSPITAL_LIVE_API_URL")
+HOSPITAL_LIVE_API_KEY = os.getenv("HOSPITAL_LIVE_API_KEY") or os.getenv("HOSPITAL_API_KEY")
+
 # n8n Webhook settings
 N8N_BASE_URL = os.getenv("N8N_BASE_URL", "http://localhost:5678")
 N8N_HIGH_RISK_WEBHOOK = os.getenv("N8N_HIGH_RISK_WEBHOOK", f"{N8N_BASE_URL}/webhook/heart-ai/high-risk-alert")

@@ -290,6 +290,46 @@ export default function Report() {
             diseaseType={report.disease_type}
             parameters={report.extracted_parameters ?? []}
           />
+
+          {/* Clinical Triage Safety Alert */}
+          {report.triage_alert && (
+            <div
+              className={`rounded-2xl border p-4 space-y-1.5 ${
+                report.triage_alert.level === 'emergency'
+                  ? 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-200'
+                  : 'bg-amber-500/10 border-amber-500/35 text-amber-800 dark:text-amber-200'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-black text-sm">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                <span>{report.triage_alert.title}</span>
+              </div>
+              <p className="text-xs leading-relaxed">{report.triage_alert.message}</p>
+            </div>
+          )}
+
+          {/* Cross-Report Adaptive Pattern Learning Summary */}
+          {report.learned_patterns && (
+            <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/5 p-4 space-y-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-300">
+                  Adaptive Cross-Report Pattern Insights ({report.learned_patterns.historical_reports_compared || 0} prior report(s))
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(report.learned_patterns.current_domains || []).map((d) => (
+                    <span key={d} className="px-2 py-0.5 rounded-full bg-bg-surface border border-border-subtle text-[10px] font-bold uppercase">
+                      {d.replace(/_/g, ' ')}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {(report.learned_patterns.cross_panel_patterns || []).map((pat, i) => (
+                <p key={i} className="text-text-main">
+                  <strong>{pat.pattern}:</strong> {pat.summary}
+                </p>
+              ))}
+            </div>
+          )}
           
           {/* Patient Details Bar */}
           {(report.patient_name || report.patient_age) && (

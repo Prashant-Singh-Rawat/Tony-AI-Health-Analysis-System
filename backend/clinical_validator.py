@@ -229,12 +229,120 @@ def evaluate_parameter(param: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def evaluate_clinical_triage(
+    clinical_intake: Optional[Dict[str, Any]],
+    ai_result: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    """
+    Apply deterministic safety guardrails based on patient-reported serious conditions
+    (e.g., Diabetes, prior Heart Attack) and acute red-flag symptoms BEFORE tips/plans are returned.
+    """
+    if not clinical_intake or not isinstance(clinical_intake, dict):
+        return None
+
+    conditions = [
+        str(c).strip().lower()
+        for c in (clinical_intake.get("serious_conditions") or [])
+        if str(c).strip() and str(c).strip().lower() not in ("none", "none_of_the_above")
+    ]
+    red_flags = [
+        str(s).strip().lower()
+        for s in (clinical_intake.get("red_flag_symptoms") or [])
+        if str(s).strip() and str(s).strip().lower() not in ("none", "none_of_these")
+    ]
+
+    if not conditions and not red_flags:
+        return None
+
+    has_acute_red_flag = len(red_flags) > 0
+    has_cardiac_history = any(k in c for c in conditions for k in ("heart_attack", "coronary", "cardiac", "stroke"))
+    has_diabetes = any("diabetes" in c for c in conditions)
+    has_kidney = any("kidney" in c or "ckd" in c or "renal" in c for c in conditions)
+    has_hypertension = any("hypertension" in c or "blood_pressure" in c for c in conditions)
+
+    precautions: List[str] = []
+    if has_cardiac_history:
+        precautions.append(
+            "Cardiac / prior heart attack history reported: obtain cardiologist approval before increasing exercise intensity and monitor chest discomfort or dyspnea."
+        )
+    if has_diabetes:
+        precautions.append(
+            "Diabetes reported: pair meals with balanced fiber/protein, avoid concentrated sugars, and check blood glucose before/after activity to prevent hypoglycemia."
+        )
+    if has_hypertension:
+        precautions.append(
+            "Hypertension reported: avoid breath-holding (Valsalva) heavy lifts, prioritize low-sodium meals, and track home blood pressure."
+        )
+    if has_kidney:
+        precautions.append(
+            "Kidney disease reported: verify protein, sodium, and potassium food targets with your nephrologist before altering diet."
+        )
+    if clinical_intake.get("medications"):
+        precautions.append(
+            f"Reported medications ({str(clinical_intake.get('medications'))[:120]}): review lab interactions and dosing with your physician."
+        )
+
+    if has_acute_red_flag:
+        alert = {
+            "level": "emergency",
+            "title": "Urgent Medical Symptoms Reported — Pause Exercise Plans",
+            "message": (
+                "You reported acute warning symptoms (" + ", ".join(r.replace("_", " ") for r in red_flags) + "). "
+                "Do not follow routine fitness plans. Seek immediate emergency medical evaluation or contact a physician now."
+            ),
+            "exercise_restricted": True,
+            "reported_conditions": conditions,
+            "red_flags": red_flags,
+            "precautions": precautions,
+        }
+        ai_result["exercise_plan"] = {
+            "schedule": [
+                {
+                    "day": "Today",
+                    "activity": "Rest & Urgent Medical Evaluation (Exercise Paused)",
+                    "intensity": "Paused for Safety",
+                    "duration": "Until Physician Clearance",
+                }
+            ],
+            "plan_overview": {
+                "calories_burn": 0,
+                "recommended_days": "Medical Clearance Required",
+                "strength_days": "Paused",
+                "daily_avg": "Rest",
+            },
+            "guidelines": [
+                "Routine exercise is paused because acute red-flag symptoms were reported.",
+                "Seek prompt evaluation at an emergency department or from your cardiologist/physician.",
+            ],
+            "benefits": ["Prioritizes patient stabilization before physical exertion"],
+        }
+        ai_result["risk_score"] = round(max(float(ai_result.get("risk_score") or 0.0), 80.0), 1)
+        if ai_result.get("overall_status") in (None, "", "Low Risk", "Improving"):
+            ai_result["overall_status"] = "High Risk"
+        return alert
+
+    return {
+        "level": "precaution",
+        "title": "Condition-Adapted Clinical Care Plan Active",
+        "message": (
+            "Analysis and lifestyle plans have been adapted for reported conditions: "
+            + ", ".join(c.replace("_", " ").title() for c in conditions)
+            + "."
+        ),
+        "exercise_restricted": False,
+        "reported_conditions": conditions,
+        "red_flags": [],
+        "precautions": precautions,
+    }
+
+
 def validate_and_ground_analysis(
     ai_result: Dict[str, Any],
     extracted_text: str = "",
     is_scanned: bool = False,
     patient_age: Optional[Any] = None,
     tabular_artifact_path: Optional[Path] = None,
+    clinical_intake: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Validate all extracted parameters deterministically, flag missing/unclear items,
@@ -352,6 +460,25 @@ def validate_and_ground_analysis(
 
     ai_result["missing_or_unclear_items"] = missing_or_unclear
     ai_result["tabular_model_signal"] = tabular_signal
+    triage_alert = evaluate_clinical_triage(clinical_intake, ai_result)
+    if triage_alert:
+        ai_result["triage_alert"] = triage_alert
+        triage_summary = triage_alert["message"] + (
+            (" " + " ".join(triage_alert["precautions"][:2])) if triage_alert.get("precautions") else ""
+        )
+        cur_concerns = str(ai_result.get("concerns") or "").strip()
+        if triage_alert["level"] == "emergency" or (
+            triage_alert.get("reported_conditions") and triage_alert["message"] not in cur_concerns
+        ):
+            ai_result["concerns"] = f"[{triage_alert['title']}] {triage_summary}\n\n{cur_concerns}".strip()
+        dq = list(ai_result.get("doctor_questions") or [])
+        if triage_alert["level"] == "precaution" and not any("reported" in str(q).lower() for q in dq):
+            dq.insert(
+                0,
+                f"Given my reported {', '.join(c.replace('_', ' ') for c in triage_alert['reported_conditions'][:3])}, how do these new lab findings change my medication or safety targets?",
+            )
+            ai_result["doctor_questions"] = dq
+
     ai_result["validation_summary"] = {
         "total_parameters": total_count,
         "abnormal_count": abnormal_count,
@@ -361,6 +488,7 @@ def validate_and_ground_analysis(
         "grounding_warnings": grounding_warnings,
         "partial_risk_score": partial_risk_score,
         "is_scanned": is_scanned,
+        "triage_level": triage_alert["level"] if triage_alert else None,
     }
 
     return ai_result

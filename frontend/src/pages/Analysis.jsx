@@ -12,6 +12,8 @@ import apiService from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import ReportUpload from '../components/analysis/ReportUpload';
 import AnalysisLoader from '../components/analysis/AnalysisLoader';
+import ClinicalTriageStep from '../components/analysis/ClinicalTriageStep';
+import { isClinicalTriageComplete } from '../utils/clinicalTriage';
 import AtriumEditorialBand from '../components/editorial/AtriumEditorialBand';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -361,6 +363,40 @@ function AnalysisResults({ report, onReset }) {
           </div>
         </motion.div>
 
+        {/* ─── Clinical Triage Safety Banner ─────────────────────────── */}
+        {report.triage_alert && (
+          <div
+            className={`rounded-2xl border p-5 space-y-2 ${
+              report.triage_alert.level === 'emergency'
+                ? 'bg-rose-50 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+                : 'bg-amber-50 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 font-black text-sm">
+                <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+                <span>{report.triage_alert.title}</span>
+              </div>
+              {report.triage_alert.level === 'emergency' && (
+                <Link
+                  to="/hospitals"
+                  className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-full transition-colors"
+                >
+                  Find Emergency Hospitals <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm leading-relaxed">{report.triage_alert.message}</p>
+            {(report.triage_alert.precautions || []).length > 0 && (
+              <ul className="list-disc pl-5 text-xs space-y-1 pt-1">
+                {report.triage_alert.precautions.map((prec, i) => (
+                  <li key={i}>{prec}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         {/* ─── Success / Partial Uncertainty Banner ────────────────────── */}
         {params.length > 0 ? (
           <div className="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-200 dark:border-emerald-900 px-5 py-3.5">
@@ -457,6 +493,68 @@ function AnalysisResults({ report, onReset }) {
                       )}
                     </tbody>
                   </table>
+                </div>
+              </Section>
+            )}
+
+            {/* Adaptive Cross-Report Learned Patterns */}
+            {report.learned_patterns && (
+              <Section title="Adaptive Cross-Report Pattern Learning" icon={Layers} iconColor="text-cyan-500">
+                <div className="space-y-4 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-bold">
+                      Compared vs. {report.learned_patterns.historical_reports_compared || 0} prior report(s)
+                    </span>
+                    {(report.learned_patterns.current_domains || []).map((dom) => (
+                      <span key={dom} className="px-2.5 py-1 rounded-full bg-bg-base border border-border-subtle font-semibold uppercase text-[10px]">
+                        {dom.replace(/_/g, ' ')}
+                      </span>
+                    ))}
+                  </div>
+
+                  {(report.learned_patterns.cross_panel_patterns || []).length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-text-muted">Cross-Panel Patterns Detected</p>
+                      {report.learned_patterns.cross_panel_patterns.map((pat, idx) => (
+                        <div key={idx} className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 space-y-1">
+                          <p className="font-bold text-text-main">{pat.pattern}</p>
+                          <p className="text-text-muted">{pat.summary}</p>
+                          {(pat.evidence || []).length > 0 && (
+                            <p className="text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">
+                              Evidence: {pat.evidence.join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {(report.learned_patterns.overlapping_parameter_trajectories || []).length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-text-muted">Longitudinal Parameter Changes</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {report.learned_patterns.overlapping_parameter_trajectories.map((tr, idx) => (
+                          <div key={idx} className="p-2.5 rounded-xl border border-border-subtle bg-bg-base flex items-center justify-between">
+                            <span className="font-bold text-text-main">{tr.parameter}</span>
+                            <span className="font-semibold text-text-muted">
+                              {tr.previous_value} → {tr.current_value} {tr.unit || ''} ({tr.direction})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(report.learned_patterns.adaptive_details_to_fetch_next || []).length > 0 && (
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
+                      <p className="font-bold text-amber-700 dark:text-amber-300 mb-1">Recommended Additional Tests Based on Your Context</p>
+                      <ul className="list-disc pl-4 space-y-0.5 text-text-muted">
+                        {report.learned_patterns.adaptive_details_to_fetch_next.map((item, idx) => (
+                          <li key={idx}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               </Section>
             )}
@@ -638,7 +736,8 @@ const ANALYSIS_ARCHIVE_CARDS = [
   },
 ];
 
-function UploadView({ file, setFile, loading, error, onSubmit, wakingUp, isAuthError, onRelogin }) {
+function UploadView({ file, setFile, clinicalIntake, setClinicalIntake, loading, error, onSubmit, wakingUp, isAuthError, onRelogin }) {
+  const intakeComplete = isClinicalTriageComplete(clinicalIntake);
   return (
     <div className="min-h-screen bg-bg-base py-8 px-4 sm:px-6">
       <div className="max-w-5xl w-full mx-auto space-y-8">
@@ -653,7 +752,7 @@ function UploadView({ file, setFile, loading, error, onSubmit, wakingUp, isAuthE
             </h1>
             <p className="opacity-75 text-sm max-w-lg mx-auto leading-relaxed">
               Upload any PDF medical report — blood tests, lipid panels, thyroid, kidney, liver function, or scans.
-              Our pipeline dynamically extracts every parameter present without a fixed test list.
+              Our pipeline adapts to changing test parameters and checks serious conditions first for safe guidance.
             </p>
           </div>
 
@@ -668,7 +767,14 @@ function UploadView({ file, setFile, loading, error, onSubmit, wakingUp, isAuthE
                   loading={loading}
                   onSubmit={onSubmit}
                   error={error}
-                />
+                  intakeComplete={intakeComplete}
+                >
+                  <ClinicalTriageStep
+                    intake={clinicalIntake}
+                    onChange={setClinicalIntake}
+                    disabled={loading}
+                  />
+                </ReportUpload>
 
                 {isAuthError && (
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-4 py-3">
@@ -730,9 +836,19 @@ function UploadView({ file, setFile, loading, error, onSubmit, wakingUp, isAuthE
   );
 }
 
+const INITIAL_CLINICAL_INTAKE = {
+  serious_conditions: [],
+  red_flag_symptoms: [],
+  medications: '',
+  notes: '',
+  confirmed_no_conditions: false,
+  confirmed_no_symptoms: false,
+};
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function Analysis() {
   const [file, setFile] = useState(null);
+  const [clinicalIntake, setClinicalIntake] = useState(INITIAL_CLINICAL_INTAKE);
   const [loading, setLoading] = useState(false);
   const [wakingUp, setWakingUp] = useState(false);
   const [error, setError] = useState('');
@@ -743,6 +859,10 @@ export default function Analysis() {
 
   const handleUpload = async () => {
     if (!file) return;
+    if (!isClinicalTriageComplete(clinicalIntake)) {
+      setError('Please complete the Serious Condition & Safety Triage check before running analysis.');
+      return;
+    }
     setError('');
     setIsAuthError(false);
     setLoading(true);
@@ -762,7 +882,14 @@ export default function Analysis() {
     }
 
     try {
-      const data = await apiService.uploadReport(file, user?.id);
+      const payloadIntake = {
+        serious_conditions: clinicalIntake.serious_conditions,
+        red_flag_symptoms: clinicalIntake.red_flag_symptoms,
+        medications: clinicalIntake.medications || null,
+        notes: clinicalIntake.notes || null,
+        confirmed_no_conditions: clinicalIntake.confirmed_no_conditions,
+      };
+      const data = await apiService.uploadReport(file, user?.id, payloadIntake);
       setReport(data);
     } catch (err) {
       const status = err?.response?.status;
@@ -790,6 +917,7 @@ export default function Analysis() {
   const handleReset = () => {
     setReport(null);
     setFile(null);
+    setClinicalIntake(INITIAL_CLINICAL_INTAKE);
     setError('');
     setIsAuthError(false);
   };
@@ -802,6 +930,8 @@ export default function Analysis() {
     <UploadView
       file={file}
       setFile={setFile}
+      clinicalIntake={clinicalIntake}
+      setClinicalIntake={setClinicalIntake}
       loading={loading}
       error={error}
       onSubmit={handleUpload}

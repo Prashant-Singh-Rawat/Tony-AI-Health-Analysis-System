@@ -8,6 +8,18 @@ class GoogleAuth(BaseModel):
 class LocationRequest(BaseModel):
     latitude: float
     longitude: float
+    radius_km: float = Field(default=10.0, ge=1.0, le=50.0)
+    specialty: Optional[str] = None
+    api_key: Optional[str] = None
+
+
+class ClinicalIntake(BaseModel):
+    serious_conditions: List[str] = Field(default_factory=list)
+    red_flag_symptoms: List[str] = Field(default_factory=list)
+    medications: Optional[str] = None
+    allergies: Optional[str] = None
+    notes: Optional[str] = None
+    confirmed_no_conditions: bool = False
 
 class UserBase(BaseModel):
     email: str
@@ -74,6 +86,9 @@ class ReportBase(BaseModel):
     missing_or_unclear_items: Optional[List[str]] = None
     validation_summary: Optional[dict] = None
     tabular_model_signal: Optional[dict] = None
+    clinical_intake: Optional[dict] = None
+    learned_patterns: Optional[dict] = None
+    triage_alert: Optional[dict] = None
 
 
 class ReportCreate(ReportBase):

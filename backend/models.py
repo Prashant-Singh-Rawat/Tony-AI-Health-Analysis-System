@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime, Text, JSON, Boolean
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime, Text, JSON, Boolean, LargeBinary
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from database import Base
@@ -45,7 +45,63 @@ class Report(Base):
     doctor_questions = Column(JSON, nullable=True)      # List of questions
     next_steps = Column(JSON, nullable=True)            # List of action items
 
+    clinical_intake = Column(JSON, nullable=True)       # Pre-analysis serious condition triage
+    learned_patterns = Column(JSON, nullable=True)      # Cross-report adaptive pattern summary
+
     owner = relationship("User", back_populates="reports")
+
+
+class PatientRecord(Base):
+    """Stores per-person longitudinal summary of current and previous analyses."""
+    __tablename__ = "patient_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True, index=True)
+    patient_name = Column(String, nullable=True)
+    email = Column(String, nullable=True)
+    serious_conditions = Column(JSON, nullable=True)
+    total_analyses = Column(Integer, default=0)
+    first_analysis_at = Column(DateTime, nullable=True)
+    latest_analysis_at = Column(DateTime, nullable=True)
+    latest_report_id = Column(Integer, nullable=True)
+    previous_report_id = Column(Integer, nullable=True)
+    latest_disease_type = Column(String, nullable=True)
+    latest_risk_score = Column(Float, nullable=True)
+    previous_risk_score = Column(Float, nullable=True)
+    risk_delta = Column(Float, nullable=True)
+    problems_history = Column(JSON, nullable=True)
+    learned_domains = Column(JSON, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow)
+
+
+class LearnedParameterStat(Base):
+    """Tracks parameter schemas discovered across varying patient reports."""
+    __tablename__ = "learned_parameter_stats"
+
+    id = Column(Integer, primary_key=True, index=True)
+    canonical_key = Column(String, unique=True, index=True)
+    domain = Column(String, index=True)
+    display_names = Column(JSON, nullable=True)
+    units_seen = Column(JSON, nullable=True)
+    seen_count = Column(Integer, default=0)
+    abnormal_count = Column(Integer, default=0)
+    associated_conditions = Column(JSON, nullable=True)
+    last_seen_at = Column(DateTime, default=datetime.utcnow)
+
+
+class AnalyticsExcelExport(Base):
+    """Stores generated Excel (.xlsx) analytics workbooks inside the database."""
+    __tablename__ = "analytics_exports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    filename = Column(String, index=True)
+    scope = Column(String, default="clinic")
+    created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    total_patients = Column(Integer, default=0)
+    total_analyses = Column(Integer, default=0)
+    summary_json = Column(JSON, nullable=True)
+    xlsx_content = Column(LargeBinary, nullable=False)
 
 
 class Repository(Base):

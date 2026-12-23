@@ -362,11 +362,48 @@ def _audit_ambiguous_parameters(
 
 # ─── Main AI Analysis ─────────────────────────────────────────────────────────
 
+def _format_clinical_context_block(
+    clinical_intake: Optional[dict] = None,
+    learned_context: Optional[dict] = None,
+) -> str:
+    """Format patient-reported serious conditions + learned adaptive schema context for Gemini."""
+    blocks = []
+    if clinical_intake:
+        conds = [c for c in (clinical_intake.get("serious_conditions") or []) if c]
+        flags = [f for f in (clinical_intake.get("red_flag_symptoms") or []) if f]
+        meds = clinical_intake.get("medications")
+        notes = clinical_intake.get("notes")
+        blocks.append(
+            "PATIENT PRE-ANALYSIS TRIAGE INTAKE (MUST ADAPT SAFETY, EXERCISE & FOOD PLANS TO THIS):\n"
+            f"- Reported Serious Conditions: {', '.join(conds) if conds else 'None reported'}\n"
+            f"- Reported Acute/Red-Flag Symptoms: {', '.join(flags) if flags else 'None reported'}\n"
+            f"- Medications: {meds or 'Not reported'}\n"
+            f"- Patient Notes: {notes or 'None'}\n"
+            "SAFETY RULE: If acute symptoms (chest pain, shortness of breath, fainting) or heart attack history are reported, prioritize urgent medical/cardiologist clearance and avoid unsafe intense exercise."
+        )
+    if learned_context and (learned_context.get("prior_report_count") or learned_context.get("latest_known_parameters")):
+        prior_params = learned_context.get("latest_known_parameters") or []
+        param_lines = [
+            f"{p.get('name')}: {p.get('value')} {p.get('unit') or ''} [{p.get('domain')}, {p.get('status')}]"
+            for p in prior_params[:15]
+        ]
+        blocks.append(
+            "ADAPTIVE LONGITUDINAL & CROSS-REPORT CONTEXT (previous reports may contain DIFFERENT parameter panels — correlate patterns across domains without assuming missing parameters are normal):\n"
+            f"- Prior Reports Count: {learned_context.get('prior_report_count', 0)}\n"
+            f"- Prior Problems: {', '.join(learned_context.get('prior_problems') or []) or 'None'}\n"
+            f"- Prior Domains Observed: {', '.join(learned_context.get('prior_domains') or []) or 'None'}\n"
+            f"- Known Prior Biomarkers:\n  " + "\n  ".join(param_lines)
+        )
+    return "\n\n".join(blocks)
+
+
 def analyze_with_ai(
     extracted_text: str,
     patient_fields: Optional[dict] = None,
     pdf_bytes: Optional[bytes] = None,
     is_scanned: bool = False,
+    clinical_intake: Optional[dict] = None,
+    learned_context: Optional[dict] = None,
 ) -> dict:
     """
     Analyze any medical report using open-schema Gemini extraction, optional multimodal
@@ -381,6 +418,7 @@ def analyze_with_ai(
 
     pf = patient_fields or {}
     report_body = (extracted_text or "").strip()
+    extra_context = _format_clinical_context_block(clinical_intake, learned_context)
     verified_block = f"""VERIFIED PATIENT INFORMATION (extracted by regex — DO NOT CHANGE THESE):
 - VERIFIED PATIENT NAME: {pf.get('patient_name', {}).get('value', 'Not Found')}
 - VERIFIED AGE: {pf.get('age', {}).get('value', 'Not Found')}
@@ -391,6 +429,8 @@ def analyze_with_ai(
 - VERIFIED REPORT DATE: {pf.get('report_date', {}).get('value', 'Not Found')}
 - VERIFIED BLOOD GROUP: {pf.get('blood_group', {}).get('value', 'Not Found')}
 
+{extra_context}
+
 MEDICAL REPORT TEXT (extract EVERY clinical parameter/finding present, any panel):
 ===BEGIN REPORT===
 {report_body[:12000]}
@@ -398,6 +438,7 @@ MEDICAL REPORT TEXT (extract EVERY clinical parameter/finding present, any panel
 
 IMPORTANT: Extract every clinical test, biomarker, vitals metric, or finding visible.
 Preserve exact values, units, printed reference ranges, reported flags, confidence (0.0-1.0), and evidence_snippet.
+Adapt plans and risk interpretation strictly to the reported serious conditions and the parameters present in THIS report plus prior learned domains.
 Return ONLY the raw JSON object.
 """
 
@@ -450,6 +491,7 @@ Return ONLY the raw JSON object.
         extracted_text=report_body,
         is_scanned=is_scanned,
         patient_age=result.get('patient_age'),
+        clinical_intake=clinical_intake,
     )
     return result
 
@@ -461,15 +503,21 @@ def analyze_trend_with_gemini(
     latest_report: str,
     pdf_bytes: Optional[bytes] = None,
     is_scanned: bool = False,
+    clinical_intake: Optional[dict] = None,
+    learned_context: Optional[dict] = None,
 ) -> dict:
-    """Compare latest report against historical ones using open-schema extraction + validation."""
+    """Compare latest report against historical ones using open-schema extraction + adaptive cross-panel learning."""
+    extra_context = _format_clinical_context_block(clinical_intake, learned_context)
     prompt = "Patient's historical report summaries (oldest to newest):\n"
     for i, report in enumerate(historical_reports[-5:]):
         prompt += f"\nReport {i + 1}:\n{str(report)[:1500]}\n"
+    if extra_context:
+        prompt += f"\n{extra_context}\n"
     prompt += f"\nLATEST REPORT:\n{str(latest_report)[:6000]}\n\n"
     prompt += (
         "Extract ALL clinical parameters present in the LATEST REPORT using the open-schema format. "
-        "Compare against history to determine Improving vs Worsening. "
+        "Note that prior reports may measure DIFFERENT parameters; learn cross-panel patterns across domains as well as trajectories for overlapping markers. "
+        "Compare against history to determine Improving vs Worsening, and adapt plans safely to any reported serious conditions. "
         "Cite ONLY observed parameters. Do NOT invent patient data or missing reference ranges."
     )
 
@@ -494,6 +542,7 @@ def analyze_trend_with_gemini(
         extracted_text=latest_report,
         is_scanned=is_scanned,
         patient_age=result.get('patient_age'),
+        clinical_intake=clinical_intake,
     )
 
 

@@ -55,13 +55,23 @@ def get_all_reports(
 @router.post("/upload_report", response_model=schemas.Report)
 async def upload_and_analyze_report(
     file: UploadFile = File(...),
+    clinical_intake: Optional[str] = Form(default=None),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Upload a medical report PDF, extract text, run AI analysis, and save the result.
+    Upload a medical report PDF, extract text, apply pre-analysis serious condition triage,
+    run adaptive AI analysis, learn cross-report patterns, and save records.
     Strictly isolated to the authenticated user.
     """
+    intake_dict: Optional[dict] = None
+    if clinical_intake and clinical_intake.strip():
+        try:
+            raw_intake = json.loads(clinical_intake)
+            intake_dict = schemas.ClinicalIntake(**raw_intake).model_dump()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid clinical_intake payload: {exc}")
+
     # ── Read file ─────────────────────────────────────────────────────────────
     file_bytes = await file.read()
     logger.info(f"[Upload] File received: '{file.filename}' | Size: {len(file_bytes)} bytes")
@@ -72,9 +82,7 @@ async def upload_and_analyze_report(
             detail="The uploaded file is empty. Please upload a valid PDF medical report."
         )
 
-    # ── Duplicate detection ───────────────────────────────────────────────────
-    import hashlib, json as _json
-    file_hash = hashlib.sha256(file_bytes).hexdigest()
+    # ── Duplicate detection (only cache if intake context also matches) ───────
     existing = (
         db.query(models.Report)
         .filter(models.Report.pdf_filename == file.filename)
@@ -84,7 +92,7 @@ async def upload_and_analyze_report(
         .order_by(models.Report.timestamp.desc())
         .first()
     )
-    if existing:
+    if existing and (existing.clinical_intake or None) == intake_dict:
         logger.info(f"[Upload] Duplicate detected for user {current_user.id} — returning cached report ID={existing.id}")
         from fastapi.responses import JSONResponse
         cached = schemas.Report.model_validate(existing).model_dump()
@@ -185,8 +193,12 @@ async def upload_and_analyze_report(
     if meaningful_chars < MIN_TEXT_FOR_ANALYSIS and not is_scanned:
         raise HTTPException(status_code=422, detail="This PDF could not be read clearly. Please upload a clearer document.")
 
-    # ── Stage 4: AI Analysis ──────────────────────────────────────────────────
+    # ── Stage 4: Adaptive Cross-Report Context & AI Analysis ─────────────────
     logger.info("[Upload] Starting AI analysis with Gemini...")
+    import pattern_learner
+    from clinical_validator import validate_and_ground_analysis
+
+    historical_reports = []
     try:
         historical_reports = (
             db.query(models.Report)
@@ -195,14 +207,19 @@ async def upload_and_analyze_report(
             .order_by(models.Report.timestamp.asc())
             .all()
         )
+        learned_context = pattern_learner.build_learned_schema_context(
+            db, current_user.id, clinical_intake=intake_dict
+        )
         if len(historical_reports) > 0:
-            logger.info(f"[Upload] Found {len(historical_reports)} historical reports — running trend analysis")
+            logger.info(f"[Upload] Found {len(historical_reports)} historical reports — running adaptive cross-report trend analysis")
             historical_texts = [r.extracted_text for r in historical_reports if r.extracted_text]
             ai_result = ai_service.analyze_trend_with_gemini(
                 historical_texts,
                 extracted_text,
                 pdf_bytes=file_bytes if is_scanned else None,
                 is_scanned=is_scanned,
+                clinical_intake=intake_dict,
+                learned_context=learned_context,
             )
             _apply_verified_fields(ai_result, patient_fields)
         else:
@@ -211,6 +228,8 @@ async def upload_and_analyze_report(
                 patient_fields=patient_fields,
                 pdf_bytes=file_bytes if is_scanned else None,
                 is_scanned=is_scanned,
+                clinical_intake=intake_dict,
+                learned_context=learned_context,
             )
     except HTTPException:
         raise
@@ -219,6 +238,23 @@ async def upload_and_analyze_report(
     except Exception as e:
         logger.error(f"[Upload] AI RuntimeError: {str(e)}", exc_info=True)
         raise HTTPException(status_code=503, detail="AI analysis service is temporarily unavailable or busy. Please try again.")
+
+    # Ensure triage guardrails apply even when AI was mocked in tests
+    if intake_dict and not ai_result.get("triage_alert"):
+        ai_result = validate_and_ground_analysis(
+            ai_result,
+            extracted_text=extracted_text,
+            is_scanned=is_scanned,
+            patient_age=ai_result.get("patient_age"),
+            clinical_intake=intake_dict,
+        )
+
+    learned_patterns = pattern_learner.learn_cross_report_patterns(
+        historical_reports=historical_reports,
+        current_params=ai_result.get("extracted_parameters") or [],
+        current_risk_score=float(ai_result.get("risk_score") or 0.0),
+        clinical_intake=intake_dict,
+    )
 
     # ── Persist Report ────────────────────────────────────────────────────────
     final_name = _resolve_field(patient_fields.get("patient_name", {}).get("value"), ai_result.get("patient_name"), current_user.name)
@@ -242,10 +278,20 @@ async def upload_and_analyze_report(
         potential_diseases=ai_result.get("potential_diseases") or [],
         doctor_questions=ai_result.get("doctor_questions") or [],
         next_steps=ai_result.get("next_steps") or [],
+        clinical_intake=intake_dict,
+        learned_patterns=learned_patterns,
     )
     db.add(db_report)
     db.commit()
     db.refresh(db_report)
+
+    pattern_learner.persist_learned_knowledge_and_patient_record(
+        db=db,
+        user=current_user,
+        saved_report=db_report,
+        clinical_intake=intake_dict,
+        learned_patterns=learned_patterns,
+    )
     logger.info(f"[Upload] Report saved with ID={db_report.id} for user_id={db_report.user_id}")
 
     response_data = schemas.Report.model_validate(db_report)
@@ -255,6 +301,9 @@ async def upload_and_analyze_report(
     response_dict["missing_or_unclear_items"] = ai_result.get("missing_or_unclear_items") or []
     response_dict["validation_summary"] = ai_result.get("validation_summary")
     response_dict["tabular_model_signal"] = ai_result.get("tabular_model_signal")
+    response_dict["triage_alert"] = ai_result.get("triage_alert")
+    response_dict["clinical_intake"] = intake_dict
+    response_dict["learned_patterns"] = learned_patterns
 
     from fastapi.responses import JSONResponse
     return JSONResponse(content=_serialize(response_dict))
@@ -281,21 +330,23 @@ def get_report(
 
     from clinical_validator import validate_and_ground_analysis
     report_dict = schemas.Report.model_validate(report).model_dump()
-    if report_dict.get("extracted_parameters"):
+    if report_dict.get("extracted_parameters") or report_dict.get("clinical_intake"):
         validated = validate_and_ground_analysis(
             {
-                "extracted_parameters": report_dict["extracted_parameters"],
+                "extracted_parameters": report_dict.get("extracted_parameters") or [],
                 "risk_score": report_dict.get("risk_score"),
                 "concerns": report_dict.get("concerns"),
                 "patient_age": report_dict.get("patient_age"),
             },
             extracted_text=report_dict.get("extracted_text") or "",
             patient_age=report_dict.get("patient_age"),
+            clinical_intake=report_dict.get("clinical_intake"),
         )
         report_dict["extracted_parameters"] = validated["extracted_parameters"]
         report_dict["missing_or_unclear_items"] = validated.get("missing_or_unclear_items") or []
         report_dict["validation_summary"] = validated.get("validation_summary")
         report_dict["tabular_model_signal"] = validated.get("tabular_model_signal")
+        report_dict["triage_alert"] = validated.get("triage_alert")
 
     return report_dict
 

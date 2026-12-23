@@ -13,6 +13,7 @@ import Report from './pages/Report';
 import Chat from './pages/Chat';
 import Login from './pages/Login';
 import WorkoutTracker from './pages/WorkoutTracker';
+import PatientRecords from './pages/PatientRecords';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AlertOctagon, Server, Settings } from 'lucide-react';
 
@@ -92,6 +93,7 @@ function App() {
             <Route path="/services" element={<ShellWrapper><Services /></ShellWrapper>} />
             <Route path="/workout" element={<ShellWrapper><WorkoutTracker /></ShellWrapper>} />
             <Route path="/patient-corner" element={<ShellWrapper><PatientCorner /></ShellWrapper>} />
+            <Route path="/records" element={<ShellWrapper><PatientRecords /></ShellWrapper>} />
           </Routes>
         </Router>
       </AuthProvider>
