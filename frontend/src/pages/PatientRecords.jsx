@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import apiService from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import MedicalLoadingAnimation from '../components/common/MedicalLoadingAnimation';
+import MedicalCrashAnimation from '../components/common/MedicalCrashAnimation';
 
 export default function PatientRecords() {
   const { user } = useAuth();
@@ -196,17 +198,22 @@ export default function PatientRecords() {
       )}
 
       {error && (
-        <div className="flex items-center gap-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-xs sm:text-sm font-semibold text-rose-700 dark:text-rose-300">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
+        <MedicalCrashAnimation
+          compact
+          title="Could Not Load Clinic Records"
+          message={error}
+          onRetry={() => loadRecords(scope)}
+          retryLabel="Retry Loading Records"
+        />
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 rounded-2xl bg-bg-surface border border-border-subtle animate-pulse" />
-          ))}
+        <div className="themed-card mosaic-glass-card rounded-2xl p-10">
+          <MedicalLoadingAnimation
+            size="lg"
+            title="Loading Clinic Registry & Excel Records…"
+            subtitle="Aggregating patient check history and stored workbooks"
+          />
         </div>
       ) : data && (
         <>

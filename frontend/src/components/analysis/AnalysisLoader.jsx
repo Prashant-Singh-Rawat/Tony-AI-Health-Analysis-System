@@ -4,6 +4,7 @@ import {
   FileSearch, Cpu, ScanText, Microscope,
   Brain, CheckCircle2, ShieldCheck, Check
 } from 'lucide-react';
+import MedicalLoadingAnimation from '../common/MedicalLoadingAnimation';
 
 const STAGES = [
   {
@@ -74,10 +75,9 @@ export default function AnalysisLoader({ wakingUp = false }) {
   }, []);
 
   const current = STAGES[stageIndex];
-  const Icon = current.icon;
 
   return (
-    <div className="py-8 px-2 sm:px-4 space-y-8">
+    <div className="py-6 px-2 sm:px-4 space-y-6">
       {/* Halden Editorial Status Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle">
         <div>
@@ -93,40 +93,9 @@ export default function AnalysisLoader({ wakingUp = false }) {
         </span>
       </div>
 
-      {/* Central Ring + Current Stage */}
+      {/* Medical Hospital Portal Video-Style Animation + Stage Text */}
       <div className="flex flex-col items-center text-center">
-        <div className="relative w-24 h-24 mb-5">
-          <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 112 112" aria-hidden="true">
-            <circle cx="56" cy="56" r="50" fill="none" stroke="rgba(148,163,184,0.22)" strokeWidth="5" />
-            <motion.circle
-              cx="56"
-              cy="56"
-              r="50"
-              fill="none"
-              stroke="var(--brand-primary)"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeDasharray={`${Math.round(progress * 3.14)} 314`}
-              animate={{ strokeDasharray: `${Math.round(progress * 3.14)} 314` }}
-              transition={{ duration: 0.3 }}
-            />
-          </svg>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={stageIndex}
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="absolute inset-0 flex items-center justify-center"
-            >
-              <div className={`w-14 h-14 bg-gradient-to-br ${current.color} rounded-2xl flex items-center justify-center shadow-lg`}>
-                <Icon className="w-7 h-7 text-white" />
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
+        <MedicalLoadingAnimation size="lg" title={null} subtitle={null} />
 
         <AnimatePresence mode="wait">
           <motion.div
@@ -135,7 +104,7 @@ export default function AnalysisLoader({ wakingUp = false }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25 }}
-            className="space-y-1.5"
+            className="space-y-1.5 mt-2"
           >
             <h3 className="text-lg font-extrabold text-text-main tracking-tight">{current.label}</h3>
             <p className="text-text-muted text-xs sm:text-sm max-w-md mx-auto leading-relaxed">{current.sub}</p>
@@ -143,7 +112,7 @@ export default function AnalysisLoader({ wakingUp = false }) {
         </AnimatePresence>
 
         {/* Progress Bar */}
-        <div className="w-full max-w-md bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 mt-6 overflow-hidden">
+        <div className="w-full max-w-md bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 mt-5 overflow-hidden">
           <motion.div
             className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-brand-primary to-emerald-500"
             animate={{ width: `${progress}%` }}

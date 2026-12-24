@@ -15,6 +15,7 @@ import AnalysisLoader from '../components/analysis/AnalysisLoader';
 import ClinicalTriageStep from '../components/analysis/ClinicalTriageStep';
 import { isClinicalTriageComplete } from '../utils/clinicalTriage';
 import AtriumEditorialBand from '../components/editorial/AtriumEditorialBand';
+import MedicalCrashAnimation from '../components/common/MedicalCrashAnimation';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const getUser = () => {
@@ -766,9 +767,19 @@ function UploadView({ file, setFile, clinicalIntake, setClinicalIntake, loading,
                   setFile={setFile}
                   loading={loading}
                   onSubmit={onSubmit}
-                  error={error}
+                  error={error && !isAuthError ? null : error}
                   intakeComplete={intakeComplete}
                 >
+                  {error && !isAuthError && (
+                    <MedicalCrashAnimation
+                      compact
+                      title="Analysis Connection Interrupted"
+                      message={error}
+                      onRetry={onSubmit}
+                      retryLabel="Retry Analysis"
+                      showHomeLink={false}
+                    />
+                  )}
                   <ClinicalTriageStep
                     intake={clinicalIntake}
                     onChange={setClinicalIntake}

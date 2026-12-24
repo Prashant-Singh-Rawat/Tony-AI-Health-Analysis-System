@@ -98,18 +98,61 @@ api.interceptors.request.use(
   }
 );
 
+let _wakePromise = null;
+
+/**
+ * Pre-warm the Render backend (/health) and wait up to `maxWaitMs` if it is cold-starting.
+ * Deduplicates concurrent wake-up calls across components.
+ */
+export function wakeBackend(maxWaitMs = 45000) {
+  if (_wakePromise) return _wakePromise;
+  _wakePromise = (async () => {
+    const deadline = Date.now() + maxWaitMs;
+    while (Date.now() < deadline) {
+      try {
+        await api.get('/health', { timeout: 15000 });
+        return true;
+      } catch {
+        if (Date.now() >= deadline) break;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+    return false;
+  })().finally(() => {
+    _wakePromise = null;
+  });
+  return _wakePromise;
+}
+
+async function withBackendWakeRetry(fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    const status = err?.response?.status;
+    const isWakeableFailure = !err?.response || status === 502 || status === 503 || status === 504;
+    if (!isWakeableFailure) throw err;
+    const awake = await wakeBackend(45000);
+    if (!awake) throw err;
+    return await fn();
+  }
+}
+
 export const apiService = {
+  wakeBackend,
+
   uploadReport: async (file, userId, clinicalIntake = null) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    if (userId && !isNaN(parseInt(userId))) {
-      formData.append('user_id', parseInt(userId));
-    }
-    if (clinicalIntake) {
-      formData.append('clinical_intake', JSON.stringify(clinicalIntake));
-    }
-    const response = await api.post('/upload_report', formData);
-    return response.data;
+    return withBackendWakeRetry(async () => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (userId && !isNaN(parseInt(userId))) {
+        formData.append('user_id', parseInt(userId));
+      }
+      if (clinicalIntake) {
+        formData.append('clinical_intake', JSON.stringify(clinicalIntake));
+      }
+      const response = await api.post('/upload_report', formData);
+      return response.data;
+    });
   },
 
   getReports: async () => {
@@ -169,18 +212,24 @@ export const apiService = {
   },
   
   googleAuth: async (token) => {
-    const response = await api.post('/auth/google', { token });
-    return response.data;
+    return withBackendWakeRetry(async () => {
+      const response = await api.post('/auth/google', { token });
+      return response.data;
+    });
   },
   
   login: async (email, password) => {
-    const response = await api.post('/auth/login', { email, password });
-    return response.data;
+    return withBackendWakeRetry(async () => {
+      const response = await api.post('/auth/login', { email, password });
+      return response.data;
+    });
   },
 
   register: async (name, email, password) => {
-    const response = await api.post('/auth/register', { name, email, password });
-    return response.data;
+    return withBackendWakeRetry(async () => {
+      const response = await api.post('/auth/register', { name, email, password });
+      return response.data;
+    });
   },
 
   getMe: async () => {

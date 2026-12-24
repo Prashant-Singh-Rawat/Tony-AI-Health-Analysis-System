@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   TrendingUp, TrendingDown, Activity, AlertTriangle, Search,
-  ListChecks, ArrowLeft, Download, ShieldCheck, HeartPulse, Info, Trash2
+  ListChecks, ArrowLeft, Download, ShieldCheck, Info, Trash2
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -21,6 +21,8 @@ import NextHealthSteps from '../components/analysis/NextHealthSteps';
 import { toJpeg } from 'html-to-image';
 import ExercisePDFBuilder from '../components/pdf/ExercisePDFBuilder';
 import NutritionPDFBuilder from '../components/pdf/NutritionPDFBuilder';
+import MedicalLoadingAnimation from '../components/common/MedicalLoadingAnimation';
+import MedicalCrashAnimation from '../components/common/MedicalCrashAnimation';
 
 export default function Report() {
   const { id } = useParams();
@@ -156,26 +158,25 @@ export default function Report() {
 
   if (loading) {
     return (
-      <div className="h-[calc(100vh-200px)] flex flex-col items-center justify-center">
-        <HeartPulse className="w-12 h-12 text-brand-primary animate-pulse mb-4" />
-        <p className="text-text-muted font-semibold animate-pulse text-sm">Ingesting health records & diagnostics...</p>
+      <div className="min-h-[calc(100vh-200px)] flex flex-col items-center justify-center p-6">
+        <MedicalLoadingAnimation
+          size="lg"
+          title="Loading Clinical Report…"
+          subtitle="Ingesting biomarkers, reference verification, and longitudinal history"
+        />
       </div>
     );
   }
 
   if (error || !report) {
     return (
-      <div className="max-w-md mx-auto py-12 text-center space-y-6">
-        <div className="w-16 h-16 bg-rose-500/10 rounded-2xl flex items-center justify-center mx-auto text-rose-500">
-          <AlertTriangle className="w-8 h-8" />
-        </div>
-        <h2 className="text-2xl font-bold text-text-main">Unable to Load Diagnostics</h2>
-        <p className="text-text-muted text-sm">
-          Something went wrong loading this report. It may have been deleted or access permission was revoked.
-        </p>
-        <Button onClick={() => navigate('/dashboard')} variant="primary" className="w-full">
-          Back to Dashboard
-        </Button>
+      <div className="py-10 px-4">
+        <MedicalCrashAnimation
+          title="Unable to Load Diagnostics"
+          message={error || 'Something went wrong loading this report. It may have been deleted or access permission was revoked.'}
+          onRetry={() => window.location.reload()}
+          retryLabel="Retry Report Load"
+        />
       </div>
     );
   }

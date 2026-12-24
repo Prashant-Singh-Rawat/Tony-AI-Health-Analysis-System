@@ -7,13 +7,18 @@ import n8n_service
 import logging
 from passlib.context import CryptContext
 from google.oauth2 import id_token
-from google.auth.transport import requests
+from google.auth.transport import requests as google_requests
+import requests as http_requests
 import jwt
 from datetime import datetime, timedelta
 import config
 from deps import get_current_user, is_doctor_user
 
 logger = logging.getLogger(__name__)
+
+# Reuse a persistent HTTP session for Google OAuth2 public cert verification (caches certs & TLS)
+_GOOGLE_HTTP_SESSION = http_requests.Session()
+_GOOGLE_REQUEST = google_requests.Request(session=_GOOGLE_HTTP_SESSION)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -100,18 +105,18 @@ def verify_google_token(auth: schemas.GoogleAuth, db: Session = Depends(get_db))
     try:
         try:
             idinfo = id_token.verify_oauth2_token(
-                auth.token, 
-                requests.Request(),
-                clock_skew_in_seconds=60
+                auth.token,
+                _GOOGLE_REQUEST,
+                clock_skew_in_seconds=120,
             )
         except ValueError as e:
             if "Token used too early" in str(e):
                 import time
-                time.sleep(2) # wait for the clock to catch up
+                time.sleep(1)
                 idinfo = id_token.verify_oauth2_token(
-                    auth.token, 
-                    requests.Request(),
-                    clock_skew_in_seconds=60
+                    auth.token,
+                    _GOOGLE_REQUEST,
+                    clock_skew_in_seconds=120,
                 )
             else:
                 raise e

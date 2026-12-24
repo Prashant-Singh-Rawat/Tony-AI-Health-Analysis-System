@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  MapPin, Phone, Globe, Loader2, Navigation, AlertCircle,
+  MapPin, Phone, Globe, Navigation,
   Hospital, Search, KeyRound, Radio, Clock, Star, RefreshCw
 } from 'lucide-react';
 import apiService from '../services/api';
+import MedicalLoadingAnimation from '../components/common/MedicalLoadingAnimation';
+import MedicalCrashAnimation from '../components/common/MedicalCrashAnimation';
 
 const SPECIALTY_FILTERS = [
   { id: '', label: 'All Facilities' },
@@ -272,17 +274,23 @@ export default function HospitalFinder() {
 
         {locationStatus === 'requesting' && (
           <div className="themed-card mosaic-glass-card rounded-2xl p-8 text-center">
-            <Loader2 className="w-10 h-10 text-blue-500 animate-spin mx-auto mb-3" />
-            <p className="text-text-main font-medium">Detecting your location…</p>
+            <MedicalLoadingAnimation
+              size="md"
+              title="Detecting Your Location…"
+              subtitle="Connecting to live hospital coordinates near you"
+            />
           </div>
         )}
 
         {/* Error */}
         {error && (
-          <div className="flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 rounded-xl px-5 py-4">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <span className="font-medium text-sm">{error}</span>
-          </div>
+          <MedicalCrashAnimation
+            compact
+            title="Hospital Connection Interrupted"
+            message={error}
+            onRetry={handleRefreshLive}
+            retryLabel="Retry Live Lookup"
+          />
         )}
 
         {/* Search + Stats bar */}
@@ -307,12 +315,12 @@ export default function HospitalFinder() {
 
         {/* Loading spinner */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-16">
-            <div className="w-16 h-16 rounded-full bg-indigo-500/10 flex items-center justify-center mb-4">
-              <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-            </div>
-            <p className="text-text-main font-medium">Fetching real-time hospital data…</p>
-            <p className="text-text-muted text-sm mt-1">Searching within {radiusKm} km radius</p>
+          <div className="themed-card mosaic-glass-card rounded-2xl py-10 px-4">
+            <MedicalLoadingAnimation
+              size="lg"
+              title="Fetching Real-Time Hospital Data…"
+              subtitle={`Querying live medical facilities within ${radiusKm} km radius`}
+            />
           </div>
         )}
 

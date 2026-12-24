@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import MedicalLoadingAnimation from './common/MedicalLoadingAnimation';
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -7,8 +8,12 @@ export default function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
+      <div className="min-h-screen bg-bg-base flex items-center justify-center p-6">
+        <MedicalLoadingAnimation
+          size="md"
+          title="Verifying Clinical Session…"
+          subtitle="Securing access to your health portal"
+        />
       </div>
     );
   }

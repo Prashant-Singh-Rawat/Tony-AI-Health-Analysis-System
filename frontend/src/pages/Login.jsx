@@ -1,24 +1,46 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import { motion } from 'framer-motion';
 import { Activity, AlertCircle, ArrowRight, Brain, Eye, EyeOff, Heart, Lock, Mail, Shield, User } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useFormValidation } from '../hooks/useFormValidation';
-import apiService from '../services/api';
+import apiService, { wakeBackend } from '../services/api';
 import { validateAuth } from '../utils/validations/authValidation';
+import MedicalLoadingAnimation from '../components/common/MedicalLoadingAnimation';
+import MedicalCrashAnimation from '../components/common/MedicalCrashAnimation';
 
 
 export default function Login() {
-  const [isLogin, setIsLogin] = useState(false);
+  const [isLogin, setIsLogin] = useState(true);
   const [error, setError] = useState('');
+  const [isServerCrash, setIsServerCrash] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [wakingBackend, setWakingBackend] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/dashboard';
+
+  useEffect(() => {
+    let active = true;
+    const slowTimer = setTimeout(() => {
+      if (active) setWakingBackend(true);
+    }, 1500);
+
+    wakeBackend(45000).finally(() => {
+      clearTimeout(slowTimer);
+      if (active) setWakingBackend(false);
+    });
+
+    return () => {
+      active = false;
+      clearTimeout(slowTimer);
+    };
+  }, []);
   
   const { values: formData, errors, handleChange, validateAll, validate, reset } = useFormValidation(
     { name: '', email: '', password: '', agreed: false },
@@ -67,6 +89,7 @@ export default function Login() {
 
     setLoading(true);
     setError('');
+    setIsServerCrash(false);
 
     try {
       let userData;
@@ -79,6 +102,8 @@ export default function Login() {
       login(userData);
       navigate(from, { replace: true });
     } catch (err) {
+      const status = err?.response?.status;
+      setIsServerCrash(!err?.response || status >= 500);
       setError(err.friendlyMessage || err.response?.data?.detail || err.message || 'An error occurred during authentication');
     } finally {
       setLoading(false);
@@ -89,7 +114,7 @@ export default function Login() {
     <div className="flex min-h-screen bg-[#F8FAFC] font-sans">
       
       {/* --- LEFT PANEL (BRAND) --- */}
-      <div className="hidden lg:flex flex-col w-[45%] bg-[#0B0F19] text-white p-12 relative overflow-hidden justify-between border-r border-indigo-900/30 shadow-2xl">
+      <div className="themed-surface hidden lg:flex flex-col w-[45%] bg-[#0B0F19] !text-white p-12 relative overflow-hidden justify-between border-r border-indigo-900/30 shadow-2xl">
         
         {/* Background Ambient Glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[100px] pointer-events-none"></div>
@@ -100,18 +125,18 @@ export default function Login() {
             <Heart className="w-5 h-5 text-white fill-white animate-pulse" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Tony Health</h1>
+            <h1 className="text-xl font-bold tracking-tight !text-white">Tony Health</h1>
             <p className="text-[10px] text-indigo-300 font-semibold tracking-wider uppercase">AI Health Analysis System</p>
           </div>
         </div>
 
         {/* Main Content */}
         <div className="relative z-10 max-w-md mt-16 flex-1">
-          <h2 className="text-5xl font-black leading-tight tracking-tight mb-4">
+          <h2 className="text-5xl font-black leading-tight tracking-tight mb-4 !text-white">
             Your Health.<br/>
-            Our <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-500">Priority.</span>
+            Our <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Priority.</span>
           </h2>
-          <p className="text-slate-400 text-lg mb-12">
+          <p className="text-slate-300 text-lg mb-12">
             AI-powered insights. Secure storage. Personalized for you.
           </p>
 
@@ -121,8 +146,8 @@ export default function Login() {
                 <Shield className="w-6 h-6 text-indigo-400" />
               </div>
               <div>
-                <h3 className="font-bold text-white mb-1">100% Private & Secure</h3>
-                <p className="text-sm text-slate-400 leading-relaxed">Your data is encrypted and completely confidential.</p>
+                <h3 className="font-bold !text-white mb-1">100% Private & Secure</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">Your data is encrypted and completely confidential.</p>
               </div>
             </div>
             
@@ -131,8 +156,8 @@ export default function Login() {
                 <Brain className="w-6 h-6 text-blue-400" />
               </div>
               <div>
-                <h3 className="font-bold text-white mb-1">AI-Powered Insights</h3>
-                <p className="text-sm text-slate-400 leading-relaxed">Advanced AI analyzes your reports for accurate health insights.</p>
+                <h3 className="font-bold !text-white mb-1">AI-Powered Insights</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">Advanced AI analyzes your reports for accurate health insights.</p>
               </div>
             </div>
 
@@ -141,8 +166,8 @@ export default function Login() {
                 <Activity className="w-6 h-6 text-emerald-400" />
               </div>
               <div>
-                <h3 className="font-bold text-white mb-1">Track & Improve</h3>
-                <p className="text-sm text-slate-400 leading-relaxed">Monitor your health trends and make better decisions.</p>
+                <h3 className="font-bold !text-white mb-1">Track & Improve</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">Monitor your health trends and make better decisions.</p>
               </div>
             </div>
           </div>
@@ -197,12 +222,34 @@ export default function Login() {
             </p>
           </div>
 
-          {error && (
+          {wakingBackend && (
+            <div className="mb-5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-semibold text-amber-800 text-center">
+              Waking up clinical server on Render so your login completes smoothly…
+            </div>
+          )}
+
+          {error && isServerCrash ? (
+            <div className="mb-6">
+              <MedicalCrashAnimation
+                compact
+                title="Authentication Server Interrupted"
+                message={error}
+                onRetry={() => {
+                  setError('');
+                  setIsServerCrash(false);
+                  setWakingBackend(true);
+                  wakeBackend(45000).finally(() => setWakingBackend(false));
+                }}
+                retryLabel="Reconnect Server"
+                showHomeLink={false}
+              />
+            </div>
+          ) : error ? (
             <div className="mb-6 bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-start text-left">
               <AlertCircle className="h-5 w-5 text-rose-500 mt-0.5 mr-3 shrink-0" />
               <p className="text-sm text-rose-600 font-medium leading-relaxed">{error}</p>
             </div>
-          )}
+          ) : null}
 
           <form onSubmit={handleSubmit} className="space-y-5 text-left">
             {!isLogin && (
@@ -366,38 +413,43 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <GoogleLogin
-                onSuccess={async (credentialResponse) => {
-                  setLoading(true);
-                  setError('');
-                  try {
-                    const userData = await apiService.googleAuth(credentialResponse.credential);
-                    login(userData);
-                    navigate(from, { replace: true });
-                  } catch (err) {
-                    setError(err.friendlyMessage || err.response?.data?.detail || err.message || 'Google authentication failed');
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-                onError={() => setError('Google authentication failed')}
-                useOneTap
-                theme="outline"
-                size="large"
-                shape="rectangular"
-                width="100%"
-                text="continue_with"
-              />
-              <button
-                type="button"
-                className="w-full inline-flex justify-center items-center py-2.5 px-4 border border-slate-200 rounded-xl shadow-sm bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                <svg className="h-4 w-4 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.19 2.31-.88 3.5-.84 1.5.05 2.78.69 3.52 1.76-2.79 1.63-2.31 5.35.53 6.46-.73 2-1.68 3.8-2.63 4.79zM12.03 7.25C11.97 4.19 14.54 1.7 17.51 1.5c.2 3.2-2.73 5.76-5.48 5.75z"/>
-                </svg>
-                Continue with Apple
-              </button>
+            <div className="mt-6 flex flex-col items-center justify-center w-full">
+              {googleLoading ? (
+                <div className="w-full py-2">
+                  <MedicalLoadingAnimation
+                    size="sm"
+                    title="Signing in with Gmail…"
+                    subtitle="Connecting securely to Tony Health backend"
+                  />
+                </div>
+              ) : (
+                <div className="w-full flex justify-center overflow-hidden">
+                  <GoogleLogin
+                    onSuccess={async (credentialResponse) => {
+                      setGoogleLoading(true);
+                      setError('');
+                      setIsServerCrash(false);
+                      try {
+                        const userData = await apiService.googleAuth(credentialResponse.credential);
+                        login(userData);
+                        navigate(from, { replace: true });
+                      } catch (err) {
+                        const status = err?.response?.status;
+                        setIsServerCrash(!err?.response || status >= 500);
+                        setError(err.friendlyMessage || err.response?.data?.detail || err.message || 'Google authentication failed');
+                      } finally {
+                        setGoogleLoading(false);
+                      }
+                    }}
+                    onError={() => setError('Google sign-in popup was closed or blocked. Please try again.')}
+                    theme="outline"
+                    size="large"
+                    shape="rectangular"
+                    width="340"
+                    text="continue_with"
+                  />
+                </div>
+              )}
             </div>
           </div>
 

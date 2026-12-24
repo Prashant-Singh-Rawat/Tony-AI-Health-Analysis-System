@@ -10,6 +10,8 @@ import {
   ArrowRight, Sparkles, Plus
 } from 'lucide-react';
 import AtriumEditorialBand from '../components/editorial/AtriumEditorialBand';
+import MedicalLoadingAnimation from '../components/common/MedicalLoadingAnimation';
+import MedicalCrashAnimation from '../components/common/MedicalCrashAnimation';
 import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ResponsiveContainer, Tooltip
@@ -18,6 +20,7 @@ import {
 export default function Dashboard() {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -51,10 +54,12 @@ export default function Dashboard() {
 
     const fetchReports = async () => {
       try {
+        setError('');
         const data = await apiService.getReports();
         setReports(data.reverse()); // newest first
       } catch (err) {
         console.error('Failed to fetch reports:', err);
+        setError(err.friendlyMessage || 'Could not load your medical reports right now.');
       } finally {
         setLoading(false);
       }
@@ -109,13 +114,20 @@ export default function Dashboard() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="h-32 bg-bg-surface border border-border-subtle rounded-2xl animate-pulse" />
-            <div className="h-[400px] bg-bg-surface border border-border-subtle rounded-2xl animate-pulse" />
-          </div>
-          <div className="h-[500px] bg-bg-surface border border-border-subtle rounded-2xl animate-pulse" />
+        <div className="themed-card mosaic-glass-card rounded-3xl p-10">
+          <MedicalLoadingAnimation
+            size="lg"
+            title="Loading Your Health Workspace…"
+            subtitle="Fetching parsed diagnostics, risk trajectories, and care actions"
+          />
         </div>
+      ) : error ? (
+        <MedicalCrashAnimation
+          title="Could Not Load Health Records"
+          message={error}
+          onRetry={() => window.location.reload()}
+          showHomeLink={false}
+        />
       ) : reports.length === 0 ? (
         <div className="bg-bg-surface border border-border-subtle rounded-3xl p-12 text-center max-w-2xl mx-auto shadow-xl">
           <div className="bg-brand-primary/10 w-20 h-20 mx-auto rounded-2xl flex items-center justify-center mb-6 text-brand-primary">
